@@ -4,11 +4,11 @@ Personal technical blog hosted at [blog.mujakayadan.com](https://blog.mujakayada
 
 ## Tech Stack
 
-- **Framework:** React 19 + TypeScript 6
+- **Framework:** React 19 + TypeScript 7
 - **Build Tool:** Vite 8
 - **Styling:** Tailwind CSS 4 (`@tailwindcss/vite`)
 - **Routing & UI:** React Router 7, Framer Motion, React Markdown, FontAwesome
-- **Quality & Testing:** Biome 2, Vitest 4, Testing Library
+- **Quality & Testing:** Biome 2, Vitest 5, Testing Library
 - **Package Manager:** pnpm (`>=24` Node.js)
 
 ## Getting Started
