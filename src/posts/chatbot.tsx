@@ -30,7 +30,7 @@ The chatbot is designed to provide a seamless conversational interface for users
 4. **DynamoDB**: Stores conversation history and user-specific data.
 
 To follow along, you can refer to the source code on GitHub:
-[Portfolio Repository](https://github.com/mucahitkayadan/portfolio).
+[Portfolio Repository](https://github.com/mujakayadan/portfolio).
 
 > The original Lambda implementation lived in \`lambda-deploy-cjs\` and has since been replaced by YARBA.
 
@@ -98,7 +98,7 @@ Use AWS API Gateway to expose your Lambda function as an HTTP endpoint:
 ## Conclusion
 By combining AWS services such as Lambda, S3, DynamoDB, and CloudFront, you can build a robust chatbot assistant for your static website. This architecture ensures scalability, low latency, and cost-efficiency.
 
-For more details and the current source code, check out the [GitHub repository](https://github.com/mucahitkayadan/portfolio).
+For more details and the current source code, check out the [GitHub repository](https://github.com/mujakayadan/portfolio).
 
 Feel free to share your feedback or questions in the comments below!
 
