@@ -258,7 +258,7 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#5C5C58] mb-2">
                 {selectedLang === "tr" ? "Özet" : "Abstract"}
               </h2>
-              <div className="font-serif text-base sm:text-[1.0625rem] leading-relaxed text-[#141413] [&>p]:m-0">
+              <div className="font-serif text-base sm:text-[1.0625rem] leading-relaxed text-[#141413] text-justify hyphens-auto [&>p]:m-0">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm, remarkMath]}
                   rehypePlugins={[rehypeKatex]}
