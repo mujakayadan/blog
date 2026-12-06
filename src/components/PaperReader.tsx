@@ -281,6 +281,26 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
                       <table>{children}</table>
                     </div>
                   ),
+                  pre: ({ children }) => {
+                    const childProps =
+                      children &&
+                      typeof children === "object" &&
+                      "props" in children &&
+                      children.props &&
+                      typeof children.props === "object"
+                        ? (children.props as { className?: string; children?: ReactNode })
+                        : null;
+                    if (childProps?.className?.includes("language-tree")) {
+                      return (
+                        <figure className="my-6 bg-white border border-[#E5E3DC] rounded-xl p-6 overflow-x-auto">
+                          <pre className="!bg-transparent !text-[#141413] !p-0 !m-0 !border-0 font-mono text-sm leading-relaxed">
+                            {childProps.children}
+                          </pre>
+                        </figure>
+                      );
+                    }
+                    return <pre>{children}</pre>;
+                  },
                   img: ({ src, alt }) => (
                     <button
                       type="button"
