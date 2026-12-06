@@ -145,7 +145,7 @@ export const SharedChat = () => {
     >
       {showWelcome && !isOpen && (
         <motion.div
-          className="absolute bottom-28 right-0 bg-white rounded-lg shadow-lg p-4 mb-4 min-w-[280px] max-w-[320px]"
+          className="absolute bottom-28 right-0 bg-white border border-[#E5E3DC] rounded-xl shadow-lg p-4 mb-4 min-w-[280px] max-w-[320px]"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
@@ -155,15 +155,15 @@ export const SharedChat = () => {
               type="button"
               aria-label="Close welcome message"
               onClick={() => setShowWelcome(false)}
-              className="absolute -top-2 -right-2 w-6 h-6 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200"
+              className="absolute -top-2 -right-2 w-6 h-6 bg-[#FAF9F6] border border-[#E5E3DC] rounded-full flex items-center justify-center text-[#5C5C58] hover:bg-[#E5E3DC]"
             >
               ×
             </button>
-            <p className="text-base text-gray-800 pr-4">
+            <p className="text-sm text-[#141413] pr-4 leading-relaxed">
               Hey there! Muja salutes you. Would you like to talk to Virtual Muja? 👋
             </p>
           </div>
-          <div className="absolute -bottom-2 right-8 w-4 h-4 bg-white transform rotate-45 shadow-lg" />
+          <div className="absolute -bottom-2 right-8 w-4 h-4 bg-white border-r border-b border-[#E5E3DC] transform rotate-45" />
         </motion.div>
       )}
 
@@ -171,8 +171,8 @@ export const SharedChat = () => {
         type="button"
         aria-label={isOpen ? "Close chat" : "Open chat"}
         onClick={toggleChat}
-        className="w-20 h-20 md:w-24 md:h-24 rounded-full cursor-pointer hover:scale-110 transition-all duration-300 items-center justify-center relative chat-button-pulse flex border-0 p-0 bg-transparent"
-        whileHover={{ scale: 1.1 }}
+        className="w-16 h-16 md:w-20 md:h-20 rounded-full cursor-pointer hover:scale-105 transition-all duration-300 items-center justify-center relative chat-button-pulse flex border-2 border-[#E5E3DC] shadow-md p-0 bg-white"
+        whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
       >
         <img
@@ -180,8 +180,8 @@ export const SharedChat = () => {
           alt="Chat"
           className="w-full h-full object-cover rounded-full hover:opacity-90 transition-all duration-300"
         />
-        <div className="absolute bottom-0 right-0 w-6 h-6 bg-tertiary rounded-full flex items-center justify-center">
-          <FontAwesomeIcon icon={faComment} className="text-white text-sm" />
+        <div className="absolute -bottom-0.5 -right-0.5 w-7 h-7 bg-[#141413] border-2 border-[#FAF9F6] rounded-full flex items-center justify-center">
+          <FontAwesomeIcon icon={faComment} className="text-[#FAF9F6] text-xs" />
         </div>
       </motion.button>
 
@@ -189,37 +189,42 @@ export const SharedChat = () => {
         <motion.div
           role="dialog"
           aria-label="Chat with Virtual Muja"
-          className="fixed inset-0 md:inset-auto md:bottom-24 md:right-5 w-full md:w-96 h-full md:h-[500px] bg-white md:rounded-lg shadow-xl flex flex-col z-50"
+          className="fixed inset-0 md:inset-auto md:bottom-24 md:right-5 w-full md:w-96 h-full md:h-[520px] bg-[#FAF9F6] border border-[#E5E3DC] md:rounded-xl shadow-xl flex flex-col z-50 overflow-hidden"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
         >
-          <div className="sticky top-0 w-full bg-white p-4 border-b flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-gray-900">Chat with Virtual Muja</h3>
+          <div className="sticky top-0 w-full bg-white px-4 py-3.5 border-b border-[#E5E3DC] flex justify-between items-center">
+            <div>
+              <h3 className="text-base font-semibold text-[#141413] font-serif">
+                Chat with Virtual Muja
+              </h3>
+              <p className="text-xs text-[#5C5C58]">Ask about research, papers, or engineering</p>
+            </div>
             <button
               type="button"
               aria-label="Close chat window"
               onClick={toggleChat}
-              className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center"
+              className="w-8 h-8 rounded-full bg-[#FAF9F6] border border-[#E5E3DC] hover:bg-[#E5E3DC] flex items-center justify-center transition-colors"
             >
-              <FontAwesomeIcon icon={faTimes} className="text-gray-600" />
+              <FontAwesomeIcon icon={faTimes} className="text-[#5C5C58] text-sm" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
+          <div className="flex-1 overflow-y-auto p-4 bg-[#FAF9F6] space-y-3">
             {messages.map((message, index) => (
               <motion.div
                 key={message.id}
-                className={`mb-4 ${message.role === "user" ? "text-right" : "text-left"}`}
-                initial={{ opacity: 0, y: 10 }}
+                className={`${message.role === "user" ? "text-right" : "text-left"}`}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
+                transition={{ delay: index * 0.04 }}
               >
                 <div
-                  className={`inline-block p-3 rounded-lg ${
+                  className={`inline-block max-w-[85%] p-3 rounded-xl text-sm leading-relaxed text-left ${
                     message.role === "user"
-                      ? "bg-[#915EFF] text-white"
-                      : "bg-gray-200 text-gray-800"
+                      ? "bg-[#141413] text-[#FAF9F6]"
+                      : "bg-white border border-[#E5E3DC] text-[#141413]"
                   }`}
                 >
                   <ReactMarkdown>{message.content}</ReactMarkdown>
@@ -227,12 +232,12 @@ export const SharedChat = () => {
               </motion.div>
             ))}
             {isLoading && (
-              <div className="text-left mb-4">
-                <div className="inline-block p-3 rounded-lg bg-gray-200">
-                  <div className="flex space-x-2">
-                    <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
-                    <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100" />
-                    <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200" />
+              <div className="text-left">
+                <div className="inline-block p-3 rounded-xl bg-white border border-[#E5E3DC]">
+                  <div className="flex space-x-1.5">
+                    <div className="w-2 h-2 bg-[#5C5C58] rounded-full animate-bounce" />
+                    <div className="w-2 h-2 bg-[#5C5C58] rounded-full animate-bounce delay-100" />
+                    <div className="w-2 h-2 bg-[#5C5C58] rounded-full animate-bounce delay-200" />
                   </div>
                 </div>
               </div>
@@ -242,27 +247,27 @@ export const SharedChat = () => {
 
           <form
             onSubmit={handleSubmit}
-            className="sticky bottom-0 left-0 right-0 bg-white border-t p-3 flex gap-2 items-center"
+            className="sticky bottom-0 left-0 right-0 bg-white border-t border-[#E5E3DC] p-3 flex gap-2 items-center"
           >
             <textarea
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               placeholder="Type your message..."
-              className="chat-textarea flex-1 resize-none border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500 max-h-32"
+              className="chat-textarea flex-1 resize-none border border-[#E5E3DC] rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-[#1D4ED8] max-h-32"
               rows={1}
               onKeyDown={handleKeyDown}
             />
             <button
               type="submit"
               disabled={!inputMessage.trim() || isLoading}
-              className={`px-4 py-2 rounded-lg ${
+              className={`px-4 py-2 rounded-lg text-sm font-medium ${
                 inputMessage.trim() && !isLoading
-                  ? "bg-tertiary text-white hover:bg-secondary"
-                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
-              } transition-colors duration-300`}
+                  ? "bg-[#1D4ED8] text-white hover:bg-[#1e40af]"
+                  : "bg-[#E5E3DC] text-[#5C5C58] cursor-not-allowed"
+              } transition-colors duration-200`}
             >
               {isLoading ? (
-                <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 "Send"
               )}

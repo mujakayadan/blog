@@ -3,7 +3,7 @@
     transform: scale(1);
   }
   50% {
-    transform: scale(1.05);
+    transform: scale(1.04);
   }
   100% {
     transform: scale(1);
@@ -11,19 +11,19 @@
 }
 
 .chat-button-pulse {
-  animation: pulse-subtle 2s infinite;
+  animation: pulse-subtle 2.5s infinite;
 }
 
 @media (max-width: 768px) {
   .chat-button-pulse {
-    margin-right: 1rem;
+    margin-right: 0.5rem;
   }
 }
 
 .chat-textarea {
   line-height: 1.5;
-  font-size: 0.95rem;
+  font-size: 0.925rem;
   overflow-wrap: break-word;
-  color: #111827;
-  background-color: #ffffff;
+  color: #141413;
+  background-color: #faf9f6;
 }
