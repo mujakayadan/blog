@@ -195,8 +195,13 @@ function replaceCommandWithArg(str, cmdName, replacer) {
 }
 
 function convertInlineLatex(text, { preserveMath = true } = {}) {
+  const codePlaceholders = [];
   const mathPlaceholders = [];
-  let work = text;
+  let work = text.replace(/```[\s\S]*?```/g, (m) => {
+    const id = `@@CODE_${codePlaceholders.length}@@`;
+    codePlaceholders.push(m);
+    return id;
+  });
 
   if (preserveMath) {
     work = work.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+?\$/g, (m) => {
@@ -242,14 +247,16 @@ function convertInlineLatex(text, { preserveMath = true } = {}) {
     .replace(/\\#/g, "#")
     .replace(/---/g, "—")
     .replace(/--/g, "–")
-    .replace(/``/g, '"')
-    .replace(/''/g, '"')
+    .replace(/(?<!`)``(?!`)/g, '"')
+    .replace(/(?<!')''(?!')/g, '"')
     .replace(/\\textasciicircum(?:\{\})?/g, "^")
     .replace(/\\textasciitilde(?:\{\})?/g, "~");
 
   if (preserveMath) {
     work = work.replace(/@@MATH_(\d+)@@/g, (_m, i) => mathPlaceholders[Number(i)]);
   }
+
+  work = work.replace(/@@CODE_(\d+)@@/g, (_m, i) => codePlaceholders[Number(i)]);
 
   return work;
 }
