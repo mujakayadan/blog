@@ -66,6 +66,10 @@ describe("PaperReader", () => {
     const enTitle = paper.variants.en?.title ?? "";
     expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
     expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    const abstractSection = screen.getByLabelText("Abstract");
+    expect(abstractSection.querySelector("strong")).toHaveTextContent("Genoformer");
+    expect(abstractSection.querySelector(".katex")).not.toBeNull();
+    expect(abstractSection.textContent).not.toContain("**Genoformer**");
     expect(screen.queryByRole("group", { name: "Language switcher" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
       "href",
