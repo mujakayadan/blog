@@ -91,6 +91,9 @@ describe("PaperReader", () => {
     const enTitle = paper.variants.en?.title ?? "";
     expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
     expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("\\title{");
+    expect(document.body.textContent).not.toContain("\\author{");
+    expect(document.body.textContent).not.toContain("***Index Terms");
     expect(screen.queryByRole("group", { name: "Language switcher" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
       "href",

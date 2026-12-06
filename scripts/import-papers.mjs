@@ -12,7 +12,8 @@ const MONARCHY_PAPER_DIR =
 const GENOFORMER_PAPER_DIR =
   process.env.GENOFORMER_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "genoformer", "paper");
 const WILDLIFE_PAPER_DIR =
-  process.env.WILDLIFE_PAPER_DIR ?? path.resolve(repoRoot, "..", "fairfield-wildlife-v2", "paper");
+  process.env.WILDLIFE_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "..", "fairfield-wildlife-v2", "paper");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -138,6 +139,10 @@ function parseBibtex(bibPath) {
 
 function cleanBibField(val = "") {
   return val
+    .replace(/\{\\c\s*S\}|\\c\{S\}|\\cS\b/g, "Ş")
+    .replace(/\{\\c\s*s\}|\\c\{s\}|\\cs\b/g, "ş")
+    .replace(/\{\\l\}|\\l\b/g, "ł")
+    .replace(/\{\\L\}|\\L\b/g, "Ł")
     .replace(/\{([^{}]*)\}/g, "$1")
     .replace(/\\&/g, "&")
     .replace(/--/g, "–")
@@ -389,9 +394,15 @@ function convertLatexDocument({
   const docMatch = raw.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
   let body = docMatch ? docMatch[1] : raw;
 
+  body = replaceCommandWithArg(body, "title", () => "");
+  body = replaceCommandWithArg(body, "author", () => "");
+  body = replaceCommandWithArg(body, "date", () => "");
+  body = replaceCommandWithArg(body, "thanks", () => "");
+
   body = body
     .replace(/\\maketitle/g, "")
     .replace(/\\begin\{abstract\}[\s\S]*?\\end\{abstract\}/g, "")
+    .replace(/\\noindent\\textbf\{\\textit\{Index Terms---\}\}\s*/g, "**Index Terms:** ")
     .replace(/\\clearpage/g, "")
     .replace(/\\listoffigures/g, "")
     .replace(/\\listoftables/g, "")
