@@ -11,6 +11,8 @@ const MONARCHY_PAPER_DIR =
   path.resolve(repoRoot, "..", "..", "monarchy-vs-democracy", "paper");
 const GENOFORMER_PAPER_DIR =
   process.env.GENOFORMER_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "genoformer", "paper");
+const WILDLIFE_PAPER_DIR =
+  process.env.WILDLIFE_PAPER_DIR ?? path.resolve(repoRoot, "..", "fairfield-wildlife-v2", "paper");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -620,6 +622,17 @@ function main() {
     paperMetadata: { fallbackTitle: "Genoformer" },
   });
 
+  const wildlifeEn = convertLatexDocument({
+    texPath: path.join(WILDLIFE_PAPER_DIR, "main.tex"),
+    baseDir: WILDLIFE_PAPER_DIR,
+    bibPath: path.join(WILDLIFE_PAPER_DIR, "references.bib"),
+    slug: "fairfield-wildlife",
+    figureSourceDir: path.join(WILDLIFE_PAPER_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "fairfield-wildlife"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: { fallbackTitle: "Fairfield Wildlife Surveillance" },
+  });
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -686,6 +699,34 @@ function main() {
           headings: genoformerEn.headings,
           readingTimeMinutes: genoformerEn.readingTimeMinutes,
           ...(genoformerEn.pdfUrl ? { pdfUrl: genoformerEn.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "fairfield-wildlife",
+      kind: "paper",
+      date: "2026-12",
+      authors: ["Muja Kayadan", "Sahana Cidambi", "Rana Badawy"],
+      tags: ["Computer Vision", "Wildlife Surveillance", "YOLOv8", "ONNX Runtime", "Edge AI"],
+      repoUrl: "https://github.com/mujakayadan/fairfield-wildlife",
+      bibtex: `@article{kayadan2026fairfield,
+  author = {Kayadan, Muja and Cidambi, Sahana and Badawy, Rana},
+  title = {${wildlifeEn.title}},
+  year = {2026},
+  url = {https://blog.mujakayadan.com/papers/fairfield-wildlife}
+}`,
+      citations: wildlifeEn.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: wildlifeEn.title,
+          abstract: wildlifeEn.abstract,
+          markdown: wildlifeEn.markdown,
+          headings: wildlifeEn.headings,
+          readingTimeMinutes: wildlifeEn.readingTimeMinutes,
+          ...(wildlifeEn.pdfUrl ? { pdfUrl: wildlifeEn.pdfUrl } : {}),
         },
       },
     },
