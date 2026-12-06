@@ -100,4 +100,25 @@ describe("PaperReader", () => {
       paper.variants.en?.pdfUrl,
     );
   });
+
+  it("renders /papers/rf-energy-harvesting with tables, KaTeX, and PDF link", () => {
+    const paper = importedPapers.find((item) => item.slug === "rf-energy-harvesting");
+    expect(paper).toBeDefined();
+    if (!paper) return;
+
+    render(
+      <MemoryRouter initialEntries={["/papers/rf-energy-harvesting"]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const enTitle = paper.variants.en?.title ?? "";
+    expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(document.querySelector(".katex")).not.toBeNull();
+    expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
+      "href",
+      paper.variants.en?.pdfUrl,
+    );
+  });
 });

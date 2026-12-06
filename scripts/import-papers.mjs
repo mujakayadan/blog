@@ -14,6 +14,8 @@ const GENOFORMER_PAPER_DIR =
 const WILDLIFE_PAPER_DIR =
   process.env.WILDLIFE_PAPER_DIR ??
   path.resolve(repoRoot, "..", "..", "fairfield-wildlife-v2", "paper");
+const RF_PAPER_DIR =
+  process.env.RF_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "rf-energy-harvesting", "paper");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -644,6 +646,19 @@ function main() {
     paperMetadata: { fallbackTitle: "Fairfield Wildlife Surveillance" },
   });
 
+  const rfEn = convertLatexDocument({
+    texPath: path.join(RF_PAPER_DIR, "main.tex"),
+    baseDir: RF_PAPER_DIR,
+    bibPath: path.join(RF_PAPER_DIR, "refs.bib"),
+    slug: "rf-energy-harvesting",
+    figureSourceDir: path.join(RF_PAPER_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "rf-energy-harvesting"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle: "Design and Simulation of an Ambient RF Energy Harvesting Rectenna System",
+    },
+  });
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -738,6 +753,34 @@ function main() {
           headings: wildlifeEn.headings,
           readingTimeMinutes: wildlifeEn.readingTimeMinutes,
           ...(wildlifeEn.pdfUrl ? { pdfUrl: wildlifeEn.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "rf-energy-harvesting",
+      kind: "paper",
+      date: "2026-12",
+      authors: ["Muja Kayadan"],
+      tags: ["RF Energy Harvesting", "Rectenna", "CST Studio", "Schottky Rectifier", "LTC3108-1"],
+      repoUrl: "https://github.com/mujakayadan/rf-energy-harvesting",
+      bibtex: `@article{kayadan2026rf,
+  author = {Kayadan, Muja},
+  title = {${rfEn.title}},
+  year = {2026},
+  url = {https://blog.mujakayadan.com/papers/rf-energy-harvesting}
+}`,
+      citations: rfEn.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: rfEn.title,
+          abstract: rfEn.abstract,
+          markdown: rfEn.markdown,
+          headings: rfEn.headings,
+          readingTimeMinutes: rfEn.readingTimeMinutes,
+          ...(rfEn.pdfUrl ? { pdfUrl: rfEn.pdfUrl } : {}),
         },
       },
     },
