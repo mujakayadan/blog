@@ -33,13 +33,13 @@ Editorial research journal and engineering blog hosted at [blog.mujakayadan.com]
    VITE_YARBA_PORTFOLIO_SUBDOMAIN=muja
    ```
 
-3. **Import LaTeX research papers (optional, when updating from source repos):**
+3. **Import LaTeX research papers (required locally before `dev` / `check` / `build`):**
 
    ```bash
    pnpm run import:papers
    ```
 
-   Reads LaTeX sources (`MONARCHY_PAPER_DIR` and `GENOFORMER_PAPER_DIR`, defaulting to sibling `../../monarchy-vs-democracy/paper` and `../../genoformer/paper`), converts sections, tables, figures, math, and BibTeX citations into `src/generated/papers.ts`, and copies PDFs/PNG figures into `public/papers/`.
+   Reads LaTeX sources (`MONARCHY_PAPER_DIR` and `GENOFORMER_PAPER_DIR`, defaulting to sibling `../../monarchy-vs-democracy/paper` and `../../genoformer/paper`), generates gitignored `src/generated/papers.ts`, and copies PDFs/PNG figures into gitignored `public/papers/`. CI and `Deploy Blog` run this step automatically from the upstream repositories on every build and `paper-updated` dispatch.
 
 4. **Start the development server:**
 
@@ -66,9 +66,7 @@ Editorial research journal and engineering blog hosted at [blog.mujakayadan.com]
 
 ```text
 blog-mujakayadan/
-├── .github/workflows/       # CI and S3/CloudFront deployment workflows
-├── public/
-│   └── papers/              # Generated paper PDFs and PNG figures by slug
+├── .github/workflows/       # CI and S3/CloudFront deployment workflows (pull upstream papers at build time)
 ├── scripts/
 │   └── import-papers.mjs    # LaTeX/BibTeX -> Markdown/TS paper ingestion script
 ├── src/
@@ -78,8 +76,6 @@ blog-mujakayadan/
 │   │   ├── SharedChat.css   # Editorial chat widget styles
 │   │   └── SharedChat.tsx   # YARBA AI assistant widget
 │   ├── constants/           # Navigation links
-│   ├── generated/
-│   │   └── papers.ts        # Generated PublicationEntry[] from LaTeX sources
 │   ├── posts/
 │   │   └── chatbot.ts       # Engineering article (PublicationEntry)
 │   ├── services/            # YARBA public portfolio chat API client
