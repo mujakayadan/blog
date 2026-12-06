@@ -76,4 +76,25 @@ describe("PaperReader", () => {
       paper.variants.en?.pdfUrl,
     );
   });
+
+  it("renders /papers/fairfield-wildlife with content, PDF link, and no language switcher", () => {
+    const paper = importedPapers.find((item) => item.slug === "fairfield-wildlife");
+    expect(paper).toBeDefined();
+    if (!paper) return;
+
+    render(
+      <MemoryRouter initialEntries={["/papers/fairfield-wildlife"]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const enTitle = paper.variants.en?.title ?? "";
+    expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("group", { name: "Language switcher" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
+      "href",
+      paper.variants.en?.pdfUrl,
+    );
+  });
 });
