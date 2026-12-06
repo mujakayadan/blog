@@ -26,6 +26,9 @@ describe("PaperReader", () => {
     const trTitle = paper.variants.tr?.title ?? "";
 
     expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Governing system/)).toBeInTheDocument();
+    expect(screen.queryByText(/`text/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
       "href",
       paper.variants.en?.pdfUrl,
@@ -62,6 +65,7 @@ describe("PaperReader", () => {
 
     const enTitle = paper.variants.en?.title ?? "";
     expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
     expect(screen.queryByRole("group", { name: "Language switcher" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
       "href",
