@@ -196,12 +196,19 @@ function replaceCommandWithArg(str, cmdName, replacer) {
 
 function convertInlineLatex(text, { preserveMath = true } = {}) {
   const codePlaceholders = [];
+  const tableSepPlaceholders = [];
   const mathPlaceholders = [];
-  let work = text.replace(/```[\s\S]*?```/g, (m) => {
-    const id = `@@CODE_${codePlaceholders.length}@@`;
-    codePlaceholders.push(m);
-    return id;
-  });
+  let work = text
+    .replace(/```[\s\S]*?```/g, (m) => {
+      const id = `@@CODE_${codePlaceholders.length}@@`;
+      codePlaceholders.push(m);
+      return id;
+    })
+    .replace(/^\|(?:\s*---\s*\|)+\s*$/gm, (m) => {
+      const id = `@@TSEP_${tableSepPlaceholders.length}@@`;
+      tableSepPlaceholders.push(m);
+      return id;
+    });
 
   if (preserveMath) {
     work = work.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+?\$/g, (m) => {
@@ -256,7 +263,9 @@ function convertInlineLatex(text, { preserveMath = true } = {}) {
     work = work.replace(/@@MATH_(\d+)@@/g, (_m, i) => mathPlaceholders[Number(i)]);
   }
 
-  work = work.replace(/@@CODE_(\d+)@@/g, (_m, i) => codePlaceholders[Number(i)]);
+  work = work
+    .replace(/@@TSEP_(\d+)@@/g, (_m, i) => tableSepPlaceholders[Number(i)])
+    .replace(/@@CODE_(\d+)@@/g, (_m, i) => codePlaceholders[Number(i)]);
 
   return work;
 }
@@ -405,7 +414,7 @@ function convertLatexDocument({
       const forestMatch = figBody.match(/\\begin\{forest\}([\s\S]*?)\\end\{forest\}/);
       if (forestMatch) {
         const treeText = convertForestToText(forestMatch[1]);
-        return `\n\`\`\`text\n${treeText}\n\`\`\`\n\n*Figure ${figCounter}: ${caption}*\n`;
+        return `\n\`\`\`tree\n${treeText}\n\`\`\`\n\n*Figure ${figCounter}: ${caption}*\n`;
       }
 
       const imgMatch = figBody.match(/\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/);
