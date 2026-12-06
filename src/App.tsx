@@ -1,219 +1,216 @@
-import { motion } from "framer-motion";
-import { type ComponentPropsWithoutRef, useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { herobg, logo } from "./assets";
+import { useState } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { logo } from "./assets";
+import { PaperReader } from "./components/PaperReader";
 import { SharedChat } from "./components/SharedChat";
-import { navLinks } from "./constants";
+import { importedPapers } from "./generated/papers";
 import { chatbotPost } from "./posts/chatbot";
-import { styles } from "./styles";
+import type { PublicationEntry } from "./types/content";
 
-interface BlogPostData {
-  title: string;
-  date: string;
-  summary: string;
-  content: string;
-}
+type CategoryFilter = "all" | "paper" | "engineering";
 
-interface BlogCardProps {
-  post: BlogPostData;
-  onClick: () => void;
-}
+const allPublications: PublicationEntry[] = [...importedPapers, chatbotPost];
 
-type MarkdownCodeProps = ComponentPropsWithoutRef<"code">;
+const PublicationCard = ({ entry }: { entry: PublicationEntry }) => {
+  const variant = entry.variants[entry.defaultLang] ?? entry.variants.en ?? entry.variants.tr;
 
-const BlogCard = ({ post, onClick }: BlogCardProps) => (
-  <motion.article
-    className="bg-tertiary/30 rounded-lg p-8 backdrop-blur-sm hover:bg-tertiary/40 transition-all cursor-pointer"
-    whileHover={{ scale: 1.02 }}
-    onClick={onClick}
-  >
-    <h3 className="text-2xl font-bold mb-3 text-white break-words leading-relaxed">{post.title}</h3>
-    <p className="text-secondary text-sm mb-4">{post.date}</p>
-    <p className="text-gray-300 text-base leading-relaxed">{post.summary}</p>
-    <div className="mt-6">
-      <span className="text-[#915EFF] hover:text-[#00BFFF] transition-colors duration-300">
-        Read more →
-      </span>
-    </div>
-  </motion.article>
-);
+  if (!variant) return null;
 
-const BlogPostView = ({ post }: { post: BlogPostData }) => (
-  <div className="prose prose-invert max-w-none">
-    <h1 className="text-3xl font-bold mb-6 text-white">{post.title}</h1>
-    <div className="text-secondary mb-8">{post.date}</div>
-    <div className="markdown-content space-y-6">
-      <ReactMarkdown
-        components={{
-          h1: ({ ...props }) => (
-            <h1 className="text-2xl font-bold mt-8 mb-4 text-white" {...props} />
-          ),
-          h2: ({ ...props }) => (
-            <h2 className="text-xl font-bold mt-6 mb-3 text-[#915EFF]" {...props} />
-          ),
-          p: ({ ...props }) => <p className="text-gray-300 leading-relaxed mb-4" {...props} />,
-          code: ({ className, children, ...props }: MarkdownCodeProps) =>
-            className?.includes("language-") ? (
-              <pre className="bg-tertiary/50 rounded-lg p-4 overflow-x-auto">
-                <code className="text-sm" {...props}>
-                  {children}
-                </code>
-              </pre>
-            ) : (
-              <code className="bg-tertiary/50 rounded px-1 py-0.5 text-sm" {...props}>
-                {children}
-              </code>
-            ),
-          ul: ({ ...props }) => (
-            <ul className="list-disc list-inside space-y-2 text-gray-300" {...props} />
-          ),
-          li: ({ ...props }) => <li className="text-gray-300" {...props} />,
-        }}
-      >
-        {post.content}
-      </ReactMarkdown>
-    </div>
-  </div>
-);
-
-const BlogRoutes = () => {
-  const navigate = useNavigate();
+  const hasBilingual = Boolean(entry.variants.en && entry.variants.tr);
+  const detailPath = entry.kind === "paper" ? `/papers/${entry.slug}` : `/posts/${entry.slug}`;
 
   return (
-    <Routes>
-      <Route
-        path="/"
-        element={
-          <div>
-            <h1 className="category-title">
-              {"<"}Blog{">"}
-            </h1>
-            <div className="grid gap-8 mt-8 mb-8">
-              <BlogCard post={chatbotPost} onClick={() => navigate("/post/chatbot")} />
-            </div>
-            <h1 className="category-title bottom">
-              {"</"}Blog{">"}
-            </h1>
-          </div>
-        }
-      />
-      <Route
-        path="/post"
-        element={
-          <div>
-            <h1 className="category-title">
-              {"<"}All Posts{">"}
-            </h1>
-            <div className="grid gap-8 mt-8 mb-8">
-              <BlogCard post={chatbotPost} onClick={() => navigate("/post/chatbot")} />
-            </div>
-            <h1 className="category-title bottom">
-              {"</"}All Posts{">"}
-            </h1>
-          </div>
-        }
-      />
-      <Route
-        path="/post/chatbot"
-        element={
-          <div>
-            <h1 className="category-title">
-              {"<"}Post{">"}
-            </h1>
-            <div className="bg-tertiary/30 rounded-lg p-8 backdrop-blur-sm mt-8 mb-8">
-              <BlogPostView post={chatbotPost} />
-            </div>
-            <h1 className="category-title bottom">
-              {"</"}Post{">"}
-            </h1>
-          </div>
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <article className="bg-white border border-[#E5E3DC] rounded-xl p-6 sm:p-8 hover:border-[#141413]/40 transition-colors">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C5C58] mb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#FAF9F6] border border-[#E5E3DC] font-medium text-[#141413]">
+            {entry.kind === "paper" ? "Paper" : "Engineering"}
+          </span>
+          {entry.revision && (
+            <span className="px-2 py-0.5 rounded-full bg-[#FAF9F6] border border-[#E5E3DC]">
+              {entry.revision}
+            </span>
+          )}
+          <span>{entry.date}</span>
+          <span aria-hidden="true">·</span>
+          <span>{variant.readingTimeMinutes} min read</span>
+        </div>
+
+        {hasBilingual && (
+          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#FAF9F6] border border-[#E5E3DC] text-[#141413]">
+            EN / TR
+          </span>
+        )}
+      </div>
+
+      <h2 className="font-serif text-2xl sm:text-[1.7rem] font-semibold text-[#141413] leading-snug">
+        <Link to={detailPath} className="hover:text-[#1D4ED8] transition-colors">
+          {variant.title}
+        </Link>
+      </h2>
+
+      {variant.subtitle && (
+        <p className="mt-1.5 font-serif text-base text-[#5C5C58]">{variant.subtitle}</p>
+      )}
+
+      <p className="mt-3 text-sm sm:text-[0.95rem] text-[#5C5C58] leading-relaxed line-clamp-3">
+        {variant.abstract}
+      </p>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {entry.tags.map((tag) => (
+          <span
+            key={tag}
+            className="text-xs font-mono px-2 py-0.5 rounded bg-[#F2F0E8] text-[#5C5C58]"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+
+      <div className="mt-5 pt-4 border-t border-[#E5E3DC] flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to={detailPath}
+          className="text-sm font-medium text-[#1D4ED8] hover:text-[#1e40af] transition-colors"
+        >
+          {entry.kind === "paper" ? "Read paper →" : "Read article →"}
+        </Link>
+
+        {variant.pdfUrl && (
+          <a
+            href={variant.pdfUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-mono px-2.5 py-1 rounded border border-[#E5E3DC] text-[#141413] hover:border-[#141413] transition-colors"
+          >
+            PDF
+          </a>
+        )}
+      </div>
+    </article>
   );
 };
 
-export function AppContent() {
-  const [active, setActive] = useState("");
-  const [scrolled, setScrolled] = useState(false);
+const HomeView = () => {
+  const [filter, setFilter] = useState<CategoryFilter>("all");
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 100);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const filtered = allPublications.filter((entry) =>
+    filter === "all" ? true : entry.kind === filter,
+  );
 
   return (
-    <div className="relative z-0 bg-primary">
-      <div
-        style={{
-          backgroundImage: `url(${herobg})`,
-          backgroundSize: "cover",
-          backgroundRepeat: "no-repeat",
-          backgroundPosition: "center",
-          backgroundAttachment: "fixed",
-          minHeight: "100vh",
-          width: "100%",
-          position: "fixed",
-          top: 0,
-          left: 0,
-          zIndex: -1,
-        }}
-      />
-      <div className="relative">
-        <nav
-          className={`${styles.paddingX} w-full flex items-center py-5 fixed top-0 z-20 transition-all duration-300 ${scrolled ? "bg-primary shadow-lg" : "bg-transparent"}`}
+    <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-10 pb-20">
+      <header className="pb-8 border-b border-[#E5E3DC]">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[#1D4ED8] mb-2">
+          Research &amp; Engineering Journal
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#141413] tracking-tight">
+          Papers, Systems &amp; Technical Notes
+        </h1>
+        <p className="mt-3 text-base text-[#5C5C58] max-w-2xl leading-relaxed">
+          Working papers, empirical benchmarks, and engineering write-ups by Muja Kayadan.
+        </p>
+
+        <fieldset
+          aria-label="Filter publications"
+          className="mt-6 inline-flex flex-wrap gap-2 border-0 p-0 m-0"
         >
-          <div className="w-full flex justify-between items-center max-w-7xl mx-auto">
-            <Link to="/" className="flex items-center gap-2">
-              <img src={logo} alt="logo" className="w-9 h-9 object-contain" />
-              <motion.p
-                className="text-white text-[18px] font-bold cursor-pointer flex items-center"
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "paper", label: "Papers" },
+              { id: "engineering", label: "Engineering" },
+            ] as const
+          ).map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(tab.id)}
+                className={`px-3.5 py-1.5 text-sm font-medium rounded-lg border transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#141413] text-[#FAF9F6] border-[#141413]"
+                    : "bg-white text-[#5C5C58] border-[#E5E3DC] hover:text-[#141413]"
+                }`}
               >
-                <span
-                  className="block"
-                  style={{
-                    fontFamily: "'Dancing Script', cursive",
-                    fontSize: "26px",
-                    background: "linear-gradient(90deg, #915EFF, #00BFFF)",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    backgroundClip: "text",
-                  }}
-                >
-                  {"</"}Muja Kayadan{">"}
-                </span>
-              </motion.p>
-            </Link>
-            <ul className="list-none hidden sm:flex flex-row gap-10">
-              {[...navLinks, { title: "Blog", path: "https://blog.mujakayadan.com" }].map(
-                (item) => (
-                  <motion.li key={item.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                    <a
-                      href={item.path}
-                      className={`${active === item.title ? "text-white" : "text-secondary"} hover:text-white text-[18px] font-medium cursor-pointer transition-colors duration-300`}
-                      onClick={() => setActive(item.title)}
-                    >
-                      {item.title}
-                    </a>
-                  </motion.li>
-                ),
-              )}
-            </ul>
-          </div>
-        </nav>
-        <main className={`${styles.padding} max-w-7xl mx-auto relative z-0 pt-28`}>
-          <BlogRoutes />
-        </main>
-      </div>
+                {tab.label}
+              </button>
+            );
+          })}
+        </fieldset>
+      </header>
+
+      <section className="mt-8 space-y-6" aria-label="Publications">
+        {filtered.map((entry) => (
+          <PublicationCard key={entry.slug} entry={entry} />
+        ))}
+      </section>
+    </div>
+  );
+};
+
+const DetailRoute = ({ kind }: { kind: "paper" | "engineering" }) => {
+  const { slug } = useParams<{ slug: string }>();
+  const entry = allPublications.find((item) => item.slug === slug && item.kind === kind);
+
+  if (!entry) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <PaperReader entry={entry} />;
+};
+
+export function AppContent() {
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
+      <header className="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E5E3DC]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-3 group">
+            <img src={logo} alt="Muja Kayadan" className="w-8 h-8 object-contain rounded-full" />
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-serif text-lg font-semibold text-[#141413] group-hover:text-[#1D4ED8] transition-colors">
+                Muja Kayadan
+              </span>
+              <span className="hidden sm:inline text-xs text-[#5C5C58]">
+                Research &amp; Engineering
+              </span>
+            </div>
+          </Link>
+
+          <nav aria-label="Primary navigation" className="flex items-center gap-5 text-sm">
+            <a
+              href="https://mujakayadan.com"
+              className="text-[#5C5C58] hover:text-[#141413] transition-colors"
+            >
+              Portfolio
+            </a>
+            <a
+              href="https://mujakayadan.com/#projects"
+              className="hidden sm:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
+            >
+              Projects
+            </a>
+            <a
+              href="https://mujakayadan.com/#contact"
+              className="text-[#5C5C58] hover:text-[#141413] transition-colors"
+            >
+              Contact
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <Routes>
+          <Route path="/" element={<HomeView />} />
+          <Route path="/papers/:slug" element={<DetailRoute kind="paper" />} />
+          <Route path="/posts/:slug" element={<DetailRoute kind="engineering" />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+
       <SharedChat />
     </div>
   );
