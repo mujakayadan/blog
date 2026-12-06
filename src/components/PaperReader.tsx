@@ -138,7 +138,7 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
         />
       </div>
 
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-20">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
         <div className="mb-8">
           <Link
             to="/"
@@ -148,7 +148,7 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
           </Link>
         </div>
 
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-12 items-start">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-8 items-start">
           <article className="min-w-0">
             <header className="pb-8 border-b border-[#E5E3DC]">
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium uppercase tracking-wider text-[#5C5C58] mb-4">
@@ -386,7 +386,13 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
                               : "text-[#5C5C58] hover:text-[#141413]"
                           }`}
                         >
-                          {heading.text}
+                          <ReactMarkdown
+                            remarkPlugins={[remarkMath]}
+                            rehypePlugins={[rehypeKatex]}
+                            components={{ p: ({ children }) => <span>{children}</span> }}
+                          >
+                            {heading.text}
+                          </ReactMarkdown>
                         </a>
                       </li>
                     );

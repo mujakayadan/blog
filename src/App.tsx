@@ -1,5 +1,9 @@
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
 import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from "react-router-dom";
+import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import { logo } from "./assets";
 import { PaperReader } from "./components/PaperReader";
 import { SharedChat } from "./components/SharedChat";
@@ -53,9 +57,15 @@ const PublicationCard = ({ entry }: { entry: PublicationEntry }) => {
         <p className="mt-1.5 font-serif text-base text-[#5C5C58]">{variant.subtitle}</p>
       )}
 
-      <p className="mt-3 text-sm sm:text-[0.95rem] text-[#5C5C58] leading-relaxed line-clamp-3">
-        {variant.abstract}
-      </p>
+      <div className="mt-3 text-sm sm:text-[0.95rem] text-[#5C5C58] leading-relaxed line-clamp-3">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeKatex]}
+          components={{ p: ({ children }) => <span>{children}</span> }}
+        >
+          {variant.abstract}
+        </ReactMarkdown>
+      </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {entry.tags.map((tag) => (
@@ -99,7 +109,7 @@ const HomeView = () => {
   );
 
   return (
-    <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-10 pb-20">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20">
       <header className="pb-8 border-b border-[#E5E3DC]">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#1D4ED8] mb-2">
           Research &amp; Engineering Journal
@@ -166,7 +176,7 @@ export function AppContent() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
       <header className="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E5E3DC]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3 group">
             <img src={logo} alt="Muja Kayadan" className="w-8 h-8 object-contain rounded-full" />
             <div className="flex items-baseline gap-2.5">
