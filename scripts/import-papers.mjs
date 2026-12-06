@@ -260,7 +260,9 @@ function convertInlineLatex(text, { preserveMath = true } = {}) {
     .replace(/\\textasciitilde(?:\{\})?/g, "~");
 
   if (preserveMath) {
-    work = work.replace(/@@MATH_(\d+)@@/g, (_m, i) => mathPlaceholders[Number(i)]);
+    work = work.replace(/@@MATH_(\d+)@@/g, (_m, i) =>
+      mathPlaceholders[Number(i)].replace(/\\text\{--\}/g, "\\text{–}"),
+    );
   }
 
   work = work
