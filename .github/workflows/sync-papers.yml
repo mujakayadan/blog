@@ -1,0 +1,79 @@
+name: Sync Upstream Papers
+
+on:
+  repository_dispatch:
+    types: [paper-updated]
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      updated: ${{ steps.commit.outputs.updated }}
+
+    steps:
+      - name: Checkout blog repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/blog-mujakayadan
+          ref: main
+          path: blog
+
+      - name: Checkout monarchy-vs-democracy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/monarchy-vs-democracy
+          path: monarchy-vs-democracy
+
+      - name: Checkout genoformer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/genoformer
+          path: genoformer
+
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Install pnpm
+        run: npm install -g pnpm@11.20.0
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: blog/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm --dir blog install --frozen-lockfile
+
+      - name: Import upstream papers
+        env:
+          MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
+          GENOFORMER_PAPER_DIR: ${{ github.workspace }}/genoformer/paper
+        run: pnpm --dir blog run import:papers
+
+      - name: Format and check
+        run: pnpm --dir blog run format && pnpm --dir blog run check
+
+      - name: Commit and push updated papers
+        id: commit
+        run: |
+          if [ -n "$(git -C blog status --porcelain)" ]; then
+            git -C blog config user.name "github-actions[bot]"
+            git -C blog config user.email "github-actions[bot]@users.noreply.github.com"
+            git -C blog add src/generated/papers.ts public/papers
+            git -C blog commit -m "chore: sync upstream papers"
+            git -C blog push origin main
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.updated == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

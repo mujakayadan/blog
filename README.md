@@ -41,6 +41,8 @@ Editorial research journal and engineering blog hosted at [blog.mujakayadan.com]
 
    Reads LaTeX sources (`MONARCHY_PAPER_DIR` and `GENOFORMER_PAPER_DIR`, defaulting to sibling `../../monarchy-vs-democracy/paper` and `../../genoformer/paper`), converts sections, tables, figures, math, and BibTeX citations into `src/generated/papers.ts`, and copies PDFs/PNG figures into `public/papers/`.
 
+   Upstream paper repositories also trigger `.github/workflows/sync-papers.yml` automatically via `repository_dispatch` (`paper-updated`, authenticated with a `BLOG_DISPATCH_TOKEN` secret in those repos), which re-runs `import:papers`, commits any changes to `main`, and invokes `deploy.yml`.
+
 4. **Start the development server:**
 
    ```bash
