@@ -1,3 +1,29 @@
-@import '../../../src/components/ChatBot.css';
+@keyframes pulse-subtle {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
 
-/* Any additional blog-specific styles can go here */ 
+.chat-button-pulse {
+  animation: pulse-subtle 2s infinite;
+}
+
+@media (max-width: 768px) {
+  .chat-button-pulse {
+    margin-right: 1rem;
+  }
+}
+
+.chat-textarea {
+  line-height: 1.5;
+  font-size: 0.95rem;
+  overflow-wrap: break-word;
+  color: #111827;
+  background-color: #ffffff;
+}

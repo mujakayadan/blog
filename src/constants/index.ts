@@ -22,5 +22,5 @@ export const navLinks = [
   {
     title: "Contact",
     path: "https://mujakayadan.com/#contact",
-  }
-]; 
+  },
+];

@@ -1,11 +1,6 @@
-import chat_background from './chat_background.png'
-import notificationSound from './notification.wav'
-import logo from './logo0.webp'
-import herobg from './herobg.png'
+import chat_background from "./chat_background.png";
+import herobg from "./herobg.png";
+import logo from "./logo0.webp";
+import notificationSound from "./notification.wav";
 
-export {
-  chat_background,
-  notificationSound,
-  logo,
-  herobg
-} 
+export { chat_background, herobg, logo, notificationSound };

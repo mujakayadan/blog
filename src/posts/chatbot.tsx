@@ -8,9 +8,12 @@ interface BlogPost {
 export const chatbotPost: BlogPost = {
   title: "Building a Chat Assistant with OpenAI Assistant API",
   date: "March 15, 2024",
-  summary: "Learn how to create an intelligent chat assistant using OpenAI's Assistant API. We'll cover setup, implementation, and best practices.",
+  summary:
+    "Learn how to create an intelligent chat assistant using OpenAI's Assistant API. We'll cover setup, implementation, and best practices.",
   content: `
 # Creating a Virtual Chatbot Assistant for Your Static Website with AWS
+
+> **Update (July 2026):** The live portfolio at [mujakayadan.com](https://mujakayadan.com) now uses the [YARBA](https://www.yarba.app/) public portfolio chat API instead of the self-hosted Lambda + API Gateway stack described below. The legacy \`lambda-deploy-cjs\` code has been removed from the repository. This post remains as a historical reference for the original AWS/OpenAI implementation.
 
 ## Demo Video
 [![Watch the demo](https://img.youtube.com/vi/yUYVP01KYns/maxresdefault.jpg)](https://www.youtube.com/watch?v=yUYVP01KYns)
@@ -27,7 +30,9 @@ The chatbot is designed to provide a seamless conversational interface for users
 4. **DynamoDB**: Stores conversation history and user-specific data.
 
 To follow along, you can refer to the source code on GitHub:
-[Portfolio Repository](https://github.com/mucahitkayadan/portfolio) and [Lambda Function Code](https://github.com/mucahitkayadan/portfolio/tree/main/lambda-deploy-cjs).
+[Portfolio Repository](https://github.com/mujakayadan/portfolio).
+
+> The original Lambda implementation lived in \`lambda-deploy-cjs\` and has since been replaced by YARBA.
 
 ## Prerequisites
 
@@ -53,7 +58,7 @@ Before you begin, make sure you have:
 The chatbot's backend is powered by AWS Lambda. This serverless approach ensures that you only pay for the compute time you use.
 
 ### Writing the Lambda Function
-The Lambda function logic can be found [here](https://github.com/mucahitkayadan/portfolio/tree/main/lambda-deploy-cjs). Here's a high-level overview of its functionality:
+The original Lambda function handled chat via OpenAI's Assistant API, API Gateway, and DynamoDB. That code has been removed from the repository in favor of YARBA's hosted chat API. Here's a high-level overview of its former functionality:
 - Receives input from the chatbot interface on your static website.
 - Processes user queries using predefined intents and responses.
 - Logs interactions to DynamoDB for future use.
@@ -93,7 +98,7 @@ Use AWS API Gateway to expose your Lambda function as an HTTP endpoint:
 ## Conclusion
 By combining AWS services such as Lambda, S3, DynamoDB, and CloudFront, you can build a robust chatbot assistant for your static website. This architecture ensures scalability, low latency, and cost-efficiency.
 
-For more details and the complete source code, check out the [GitHub repository](https://github.com/mucahitkayadan/portfolio).
+For more details and the current source code, check out the [GitHub repository](https://github.com/mujakayadan/portfolio).
 
 Feel free to share your feedback or questions in the comments below!
 
