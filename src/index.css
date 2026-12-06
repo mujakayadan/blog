@@ -1,17 +1,16 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 
 @theme {
-  --color-primary: #050816;
-  --color-secondary: #aaa6c3;
-  --color-tertiary: #151030;
-  --color-black-100: #100d25;
-  --color-black-200: #090325;
-  --color-white-100: #f3f3f3;
-  --color-chat-accent: #915eff;
-  --shadow-card: 0px 35px 120px -15px #211e35;
-  --breakpoint-xs: 450px;
-  --background-image-hero-pattern: url("./assets/herobg.png");
+  --color-paper: #faf9f6;
+  --color-surface: #ffffff;
+  --color-ink: #141413;
+  --color-muted: #5c5c58;
+  --color-hairline: #e5e3dc;
+  --color-cobalt: #1d4ed8;
+  --font-serif: "Newsreader", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 *,
@@ -22,73 +21,194 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
-  background: #050816;
-  font-family: "Poppins", sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
-.category-title {
-  font-family: "Courier New", Courier, monospace;
-  color: #915eff;
-  font-size: 1.5rem;
-  opacity: 0.7;
+.editorial-prose {
+  max-width: 68ch;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+}
+
+.editorial-prose h1,
+.editorial-prose h2,
+.editorial-prose h3,
+.editorial-prose h4 {
+  font-family: var(--font-serif);
+  color: var(--color-ink);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  scroll-margin-top: 5.5rem;
+}
+
+.editorial-prose h2 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin-top: 2.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.editorial-prose h3 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.editorial-prose h4 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.editorial-prose p {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+}
+
+.editorial-prose a {
+  color: var(--color-cobalt);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.editorial-prose a:hover {
+  color: #1e40af;
+}
+
+.editorial-prose ul,
+.editorial-prose ol {
+  margin-top: 0;
+  margin-bottom: 1.35rem;
+  padding-left: 1.5rem;
+}
+
+.editorial-prose ul {
+  list-style-type: disc;
+}
+
+.editorial-prose ol {
+  list-style-type: decimal;
+}
+
+.editorial-prose li {
+  margin-bottom: 0.45rem;
+}
+
+.editorial-prose blockquote {
+  margin: 1.75rem 0;
+  padding: 0.75rem 1.25rem;
+  border-left: 3px solid var(--color-cobalt);
+  background-color: #f4f2ec;
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.editorial-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.editorial-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: #f1efe8;
+  color: var(--color-ink);
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.25rem;
+}
+
+.editorial-prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  background-color: #141413;
+  color: #faf9f6;
+  padding: 1.125rem 1.25rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 1.75rem 0;
+}
+
+.editorial-prose pre code {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+
+.editorial-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-hairline);
+  margin: 2.5rem 0;
+}
+
+.editorial-prose .table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin: 2rem 0;
+}
+
+.editorial-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  border-top: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.editorial-prose thead th {
   text-align: left;
-  padding: 20px 0 5px 10px;
+  font-weight: 600;
+  color: var(--color-ink);
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--color-ink);
+  white-space: nowrap;
 }
 
-.category-title.bottom {
-  text-align: right;
-  padding: 5px 10px 20px 0;
+.editorial-prose tbody td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--color-hairline);
+  vertical-align: top;
 }
 
-.black-gradient {
-  background-color: #000000;
-  background-image: linear-gradient(to right, #434343, #000000);
+.editorial-prose tbody tr:last-child td {
+  border-bottom: none;
 }
 
-.violet-gradient {
-  background-color: #804dee;
-  background-image: linear-gradient(-90deg, #804dee 0%, rgba(60, 51, 80, 0) 100%);
+.editorial-prose figure {
+  margin: 2rem 0;
 }
 
-.green-pink-gradient {
-  background-color: #00cea8;
-  background-image: linear-gradient(90.13deg, #00cea8 1.9%, #bf61ff 97.5%);
+.editorial-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-hairline);
+  background-color: var(--color-surface);
 }
 
-.orange-text-gradient {
-  background-color: #f12711;
-  background-image: linear-gradient(to top, #f12711, #f5af19);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.green-text-gradient {
-  background-color: #11998e;
-  background-image: linear-gradient(to top, #11998e, #38ef7d);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.blue-text-gradient {
-  background-color: #56ccf2;
-  background-image: linear-gradient(to top, #2f80ed, #56ccf2);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.pink-text-gradient {
-  background-color: #ec008c;
-  background-image: linear-gradient(to top, #ec008c, #fc6767);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.editorial-prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem 0;
+  margin: 1.25rem 0;
 }

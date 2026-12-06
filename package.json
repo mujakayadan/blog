@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "import:papers": "node scripts/import-papers.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "biome check .",
@@ -24,10 +25,14 @@
     "@fortawesome/free-solid-svg-icons": "7.3.1",
     "@fortawesome/react-fontawesome": "3.5.0",
     "framer-motion": "15.0.1",
+    "katex": "0.19.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
-    "react-router-dom": "7.18.7"
+    "react-router-dom": "7.18.7",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
