@@ -63,3 +63,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated paper content (ingested from upstream repos at build time)
+/public/papers/
+/src/generated/
+

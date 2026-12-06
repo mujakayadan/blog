@@ -12,6 +12,21 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: blog
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/monarchy-vs-democracy
+          path: monarchy-vs-democracy
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/genoformer
+          path: genoformer
+
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
       - name: Install pnpm
         run: npm install -g pnpm@11.20.0
@@ -21,12 +36,19 @@ jobs:
         with:
           node-version: "24"
           cache: "pnpm"
+          cache-dependency-path: blog/pnpm-lock.yaml
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm --dir blog install --frozen-lockfile
+
+      - name: Import upstream papers
+        env:
+          MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
+          GENOFORMER_PAPER_DIR: ${{ github.workspace }}/genoformer/paper
+        run: pnpm --dir blog run import:papers && pnpm --dir blog run format
 
       - name: Run check (lint, typecheck, test)
-        run: pnpm run check
+        run: pnpm --dir blog run check
 
       - name: Build
-        run: pnpm run build
+        run: pnpm --dir blog run build
