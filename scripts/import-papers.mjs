@@ -16,6 +16,9 @@ const WILDLIFE_PAPER_DIR =
   path.resolve(repoRoot, "..", "..", "fairfield-wildlife-v2", "paper");
 const RF_PAPER_DIR =
   process.env.RF_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "rf-energy-harvesting", "paper");
+const ANTARCTICA_MU_PAPER_DIR =
+  process.env.ANTARCTICA_MU_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "..", "antarctica-mu-hypothesis");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -659,6 +662,17 @@ function main() {
     },
   });
 
+  const antarcticaMuEn = convertLatexDocument({
+    texPath: path.join(ANTARCTICA_MU_PAPER_DIR, "main.tex"),
+    baseDir: ANTARCTICA_MU_PAPER_DIR,
+    bibPath: path.join(ANTARCTICA_MU_PAPER_DIR, "refs.bib"),
+    slug: "antarctica-mu-hypothesis",
+    figureSourceDir: path.join(ANTARCTICA_MU_PAPER_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "antarctica-mu-hypothesis"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: { fallbackTitle: "Antarctica as the Hypothetical Lost Continent of Mu" },
+  });
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -781,6 +795,40 @@ function main() {
           headings: rfEn.headings,
           readingTimeMinutes: rfEn.readingTimeMinutes,
           ...(rfEn.pdfUrl ? { pdfUrl: rfEn.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "antarctica-mu-hypothesis",
+      kind: "paper",
+      date: "2026-12",
+      authors: ["Muja Kayadan"],
+      tags: [
+        "Paleoclimatology",
+        "Antarctica",
+        "Human Origins",
+        "Geophysics",
+        "Exploratory Hypothesis",
+      ],
+      repoUrl: "https://github.com/mujakayadan/antarctica-mu-hypothesis",
+      bibtex: `@article{kayadan2026antarctica,
+  author = {Kayadan, Muja},
+  title = {${antarcticaMuEn.title}},
+  year = {2026},
+  url = {https://blog.mujakayadan.com/papers/antarctica-mu-hypothesis}
+}`,
+      citations: antarcticaMuEn.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: antarcticaMuEn.title,
+          abstract: antarcticaMuEn.abstract,
+          markdown: antarcticaMuEn.markdown,
+          headings: antarcticaMuEn.headings,
+          readingTimeMinutes: antarcticaMuEn.readingTimeMinutes,
+          ...(antarcticaMuEn.pdfUrl ? { pdfUrl: antarcticaMuEn.pdfUrl } : {}),
         },
       },
     },
