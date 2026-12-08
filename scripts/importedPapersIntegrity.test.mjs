@@ -2,11 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import katex from "katex";
 import { describe, expect, it } from "vitest";
-import { importedPapers } from "../generated/papers";
+import { importedPapers } from "../src/generated/papers.ts";
 
 const PUBLIC_DIR = path.resolve(process.cwd(), "public");
 
-function stripCodeAndMath(text: string): string {
+function stripCodeAndMath(text) {
   return text
     .replace(/```[\s\S]*?```/g, "")
     .replace(/`[^`\n]+`/g, "")
@@ -14,9 +14,9 @@ function stripCodeAndMath(text: string): string {
     .replace(/\$[^$\n]+?\$/g, "");
 }
 
-function collectMathExpressions(text: string): Array<{ tex: string; displayMode: boolean }> {
+function collectMathExpressions(text) {
   const withoutCode = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]+`/g, "");
-  const out: Array<{ tex: string; displayMode: boolean }> = [];
+  const out = [];
   for (const match of withoutCode.matchAll(/\$\$([\s\S]*?)\$\$|\$([^$\n]+?)\$/g)) {
     if (match[1] !== undefined) {
       out.push({ tex: match[1], displayMode: true });
