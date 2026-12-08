@@ -65,7 +65,7 @@ Editorial research journal and engineering blog hosted at [blog.mujakayadan.com]
 ## Project Structure
 
 ```text
-blog-mujakayadan/
+blog/
 ├── .github/workflows/       # CI and S3/CloudFront deployment workflows (pull upstream papers at build time)
 ├── scripts/
 │   └── import-papers.mjs    # LaTeX/BibTeX -> Markdown/TS paper ingestion script
