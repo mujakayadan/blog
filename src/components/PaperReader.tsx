@@ -5,23 +5,12 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import type { PaperLanguageVariant, PublicationEntry, TocHeading } from "../types/content";
+import { getDetailPath, getEntryTitle, PublicationsIndex } from "./PublicationsIndex";
 
 interface PaperReaderProps {
   entry: PublicationEntry;
   publications?: PublicationEntry[];
 }
-
-const getDetailPath = (item: PublicationEntry): string =>
-  item.kind === "paper" ? `/papers/${item.slug}` : `/posts/${item.slug}`;
-
-const getEntryTitle = (item: PublicationEntry, preferredLang: "en" | "tr"): string => {
-  const variant =
-    item.variants[preferredLang] ??
-    item.variants[item.defaultLang] ??
-    item.variants.en ??
-    item.variants.tr;
-  return variant?.title ?? item.slug;
-};
 
 interface LightboxImage {
   src: string;
@@ -137,14 +126,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
     }
   };
 
-  const publicationGroups = useMemo(() => {
-    const papers = publications.filter((item) => item.kind === "paper");
-    const engineering = publications.filter((item) => item.kind === "engineering");
-    return [
-      { label: "Papers", items: papers },
-      { label: "Engineering", items: engineering },
-    ].filter((group) => group.items.length > 0);
-  }, [publications]);
+  const hasPublications = publications.length > 0;
 
   const { prevEntry, nextEntry } = useMemo(() => {
     const idx = publications.findIndex((item) => item.slug === entry.slug);
@@ -157,44 +139,6 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
   if (!variant) {
     return null;
   }
-
-  const renderPublicationGroups = (onNavigate?: () => void) => (
-    <div className="space-y-4">
-      {publicationGroups.map((group) => (
-        <div key={group.label}>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C58] mb-2">
-            {group.label}
-          </p>
-          <ul className="space-y-1.5 list-none pl-0 m-0">
-            {group.items.map((item) => {
-              const isActive = item.slug === entry.slug;
-              const itemTitle = getEntryTitle(item, selectedLang);
-              return (
-                <li key={item.slug}>
-                  <Link
-                    to={getDetailPath(item)}
-                    title={itemTitle}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={onNavigate}
-                    className={`block transition-colors ${
-                      isActive
-                        ? "text-[#1D4ED8] font-semibold border-l-2 border-[#1D4ED8] pl-2.5"
-                        : "text-[#5C5C58] hover:text-[#141413] border-l-2 border-transparent pl-2.5"
-                    }`}
-                  >
-                    <span className="block text-[13px] leading-snug line-clamp-2">{itemTitle}</span>
-                    <span className="block text-[11px] text-[#5C5C58] mt-0.5 font-normal">
-                      {item.date}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
 
   return (
     <div className="relative">
@@ -218,7 +162,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
               ← All Publications
             </Link>
 
-            {publicationGroups.length > 0 && (
+            {hasPublications && (
               <button
                 type="button"
                 aria-expanded={mobileIndexOpen}
@@ -230,7 +174,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
             )}
           </div>
 
-          {mobileIndexOpen && publicationGroups.length > 0 && (
+          {mobileIndexOpen && hasPublications && (
             <nav
               aria-label="Mobile publications index"
               className="xl:hidden mt-4 p-4 rounded-xl border border-[#E5E3DC] bg-white"
@@ -238,19 +182,24 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5C58] mb-3">
                 Publications
               </p>
-              {renderPublicationGroups(() => setMobileIndexOpen(false))}
+              <PublicationsIndex
+                publications={publications}
+                activeSlug={entry.slug}
+                preferredLang={selectedLang}
+                onNavigate={() => setMobileIndexOpen(false)}
+              />
             </nav>
           )}
         </div>
 
         <div
           className={
-            publicationGroups.length > 0
+            hasPublications
               ? "lg:grid lg:grid-cols-[minmax(0,1fr)_230px] xl:grid-cols-[260px_minmax(0,1fr)_230px] lg:gap-8 items-start"
               : "lg:grid lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-8 items-start"
           }
         >
-          {publicationGroups.length > 0 && (
+          {hasPublications && (
             <aside
               aria-label="Publications index"
               className="hidden xl:block sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-3"
@@ -258,7 +207,13 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5C58] mb-3">
                 Publications
               </p>
-              <nav aria-label="Publications">{renderPublicationGroups()}</nav>
+              <nav aria-label="Publications">
+                <PublicationsIndex
+                  publications={publications}
+                  activeSlug={entry.slug}
+                  preferredLang={selectedLang}
+                />
+              </nav>
             </aside>
           )}
           <article className="min-w-0">
