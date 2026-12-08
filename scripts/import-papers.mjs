@@ -212,7 +212,35 @@ function replaceCommandWithArg(str, cmdName, replacer) {
   return out;
 }
 
-function convertInlineLatex(text, { preserveMath = true } = {}) {
+const LATEX_ACCENT_COMBINING = {
+  "'": "\u0301",
+  "`": "\u0300",
+  "^": "\u0302",
+  '"': "\u0308",
+  "~": "\u0303",
+  "=": "\u0304",
+  ".": "\u0307",
+  u: "\u0306",
+  v: "\u030C",
+  c: "\u0327",
+  H: "\u030B",
+  r: "\u030A",
+};
+
+function decodeLatexAccents(str) {
+  return str
+    .replace(/\\(['`^"~=.])(?:\{([A-Za-z])\}|([A-Za-z]))/g, (_m, acc, braced, bare) => {
+      const ch = braced ?? bare;
+      const comb = LATEX_ACCENT_COMBINING[acc];
+      return comb ? `${ch}${comb}`.normalize("NFC") : ch;
+    })
+    .replace(/\\([uvcHr])\{([A-Za-z])\}/g, (_m, acc, ch) => {
+      const comb = LATEX_ACCENT_COMBINING[acc];
+      return comb ? `${ch}${comb}`.normalize("NFC") : ch;
+    });
+}
+
+export function convertInlineLatex(text, { preserveMath = true } = {}) {
   const codePlaceholders = [];
   const tableSepPlaceholders = [];
   const mathPlaceholders = [];
@@ -252,7 +280,7 @@ function convertInlineLatex(text, { preserveMath = true } = {}) {
     work = replaceCommandWithArg(work, "text", (s) => s);
   }
 
-  work = work
+  work = decodeLatexAccents(work)
     .replace(/\\noindent\b/g, "")
     .replace(/\\centering\b/g, "")
     .replace(/\\raggedright\b/g, "")
@@ -260,6 +288,8 @@ function convertInlineLatex(text, { preserveMath = true } = {}) {
     .replace(/\\small\b/g, "")
     .replace(/\\footnotesize\b/g, "")
     .replace(/\\scriptsize\b/g, "")
+    .replace(/\\(?:medskip|bigskip|smallskip|hfill|par)\b/g, "")
+    .replace(/\\(?:vspace|hspace)\*?\{[^}]*\}/g, "")
     .replace(/\\newline\b/g, " ")
     .replace(/\\,/g, " ")
     .replace(/\\;/g, " ")
@@ -467,7 +497,7 @@ function convertListEnvironment(body, ordered) {
     .join("\n");
 }
 
-function convertLatexDocument({
+export function convertLatexDocument({
   texPath,
   baseDir,
   bibPath,
@@ -502,6 +532,11 @@ function convertLatexDocument({
   body = body
     .replace(/\\maketitle/g, "")
     .replace(/\\begin\{abstract\}[\s\S]*?\\end\{abstract\}/g, "")
+    .replace(/\\(?:begin|end)\{@twocolumnfalse\}/g, "")
+    .replace(/\\(?:vspace|hspace)\*?\{[^}]*\}/g, "")
+    .replace(/\\twocolumn\s*\[\s*\]/g, "")
+    .replace(/\\renewcommand\{[^}]*\}\{[^}]*\}/g, "")
+    .replace(/\\setlength\{[^}]*\}\{[^}]*\}/g, "")
     .replace(/\\noindent\\textbf\{\\textit\{Index Terms---\}\}\s*/g, "**Index Terms:** ")
     .replace(/\\clearpage/g, "")
     .replace(/\\listoffigures/g, "")
@@ -575,13 +610,56 @@ function convertLatexDocument({
   );
 
   // Math environments -> $$ ... $$
+  let eqCounter = 0;
   body = body.replace(
-    /\\begin\{(equation\*?|align\*?)\}([\s\S]*?)\\end\{\1\}/g,
-    (_m, _env, mathBody) => {
+    /\\begin\{(equation\*?|align\*?|multline\*?|gather\*?)\}([\s\S]*?)\\end\{\1\}/g,
+    (_m, env, mathBody) => {
+      if (!env.endsWith("*")) {
+        const eqLabel = mathBody.match(/\\label\{([^}]+)\}/);
+        if (eqLabel) {
+          eqCounter++;
+          labelNumbers.set(eqLabel[1], String(eqCounter));
+        }
+      }
       const cleanMath = mathBody.replace(/\\label\{[^}]+\}/g, "").trim();
+      if (env.startsWith("align")) {
+        return `\n$$\n\\begin{aligned}\n${cleanMath}\n\\end{aligned}\n$$\n`;
+      }
+      if (env.startsWith("multline") || env.startsWith("gather")) {
+        return `\n$$\n\\begin{gathered}\n${cleanMath}\n\\end{gathered}\n$$\n`;
+      }
       return `\n$$\n${cleanMath}\n$$\n`;
     },
   );
+
+  // Theorem-like environments and proofs
+  const theoremCounters = new Map();
+  const theoremLabels = {
+    theorem: "Theorem",
+    proposition: "Proposition",
+    lemma: "Lemma",
+    corollary: "Corollary",
+    definition: "Definition",
+    remark: "Remark",
+  };
+  body = body.replace(
+    /\\begin\{(theorem|proposition|lemma|corollary|definition|remark)\}(?:\[([^\]]*)\])?(?:\s*\\label\{([^}]+)\})?/g,
+    (_m, env, optTitle, label) => {
+      const next = (theoremCounters.get(env) ?? 0) + 1;
+      theoremCounters.set(env, next);
+      if (label) labelNumbers.set(label, String(next));
+      const heading = theoremLabels[env] ?? env;
+      const suffix = optTitle ? ` (${convertInlineLatex(optTitle).trim()})` : "";
+      return `\n**${heading} ${next}${suffix}.** `;
+    },
+  );
+  body = body.replace(/\\end\{(?:theorem|proposition|lemma|corollary|definition|remark)\}/g, "\n");
+  body = body
+    .replace(/\\begin\{proof\}(?:\[([^\]]*)\])?\s*/g, (_m, optTitle) => {
+      const label = optTitle ? convertInlineLatex(optTitle).trim() : "Proof";
+      return `\n*${label}.* `;
+    })
+    .replace(/\s*\\end\{proof\}/g, " $\\square$\n");
 
   // Lists
   body = body.replace(/\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/g, (_m, b) => {
@@ -594,10 +672,10 @@ function convertLatexDocument({
   // Remove section labels and map them
   let secCounter = 0;
   body = body.replace(
-    /\\(section|subsection|subsubsection)\{((?:[^{}]|\{[^{}]*\})*)\}(?:\s*\\label\{([^}]+)\})?/g,
-    (_m, level, rawHeading, label) => {
-      if (level === "section") secCounter++;
-      if (label) labelNumbers.set(label, String(secCounter));
+    /\\(section|subsection|subsubsection)(\*?)\{((?:[^{}]|\{[^{}]*\})*)\}(?:\s*\\label\{([^}]+)\})?/g,
+    (_m, level, star, rawHeading, label) => {
+      if (level === "section" && !star) secCounter++;
+      if (label && !star) labelNumbers.set(label, String(secCounter));
       const headingText = convertInlineLatex(rawHeading).replace(/\s+/g, " ").trim();
       const hashes = level === "section" ? "##" : level === "subsection" ? "###" : "####";
       return `\n${hashes} ${headingText}\n`;
@@ -607,8 +685,10 @@ function convertLatexDocument({
   // Strip remaining \label{...}
   body = body.replace(/\\label\{[^}]+\}/g, "");
 
-  // Resolve \ref{...}
-  body = body.replace(/\\ref\{([^}]+)\}/g, (_m, key) => labelNumbers.get(key) ?? key);
+  // Resolve \eqref{...} and \ref{...}
+  body = body
+    .replace(/\\eqref\{([^}]+)\}/g, (_m, key) => `(${labelNumbers.get(key) ?? key})`)
+    .replace(/\\ref\{([^}]+)\}/g, (_m, key) => labelNumbers.get(key) ?? key);
 
   // Resolve \cite{...} / \citep{...} / \citet{...}
   const bibEntries = parseBibtex(bibPath);
