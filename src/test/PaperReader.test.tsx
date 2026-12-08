@@ -163,4 +163,46 @@ describe("PaperReader", () => {
       paper.variants.en?.pdfUrl,
     );
   });
+
+  it("renders /papers/egg-sexing-shape-index with tables, KaTeX, and PDF link", () => {
+    const paper = importedPapers.find((item) => item.slug === "egg-sexing-shape-index");
+    expect(paper).toBeDefined();
+    if (!paper) return;
+
+    render(
+      <MemoryRouter initialEntries={["/papers/egg-sexing-shape-index"]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const enTitle = paper.variants.en?.title ?? "";
+    expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(document.querySelector(".katex")).not.toBeNull();
+    expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
+      "href",
+      paper.variants.en?.pdfUrl,
+    );
+  });
+
+  it("renders /papers/egg-sexing-cnn-sorter with tables, KaTeX, and PDF link", () => {
+    const paper = importedPapers.find((item) => item.slug === "egg-sexing-cnn-sorter");
+    expect(paper).toBeDefined();
+    if (!paper) return;
+
+    render(
+      <MemoryRouter initialEntries={["/papers/egg-sexing-cnn-sorter"]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const enTitle = paper.variants.en?.title ?? "";
+    expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(document.querySelector(".katex")).not.toBeNull();
+    expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
+      "href",
+      paper.variants.en?.pdfUrl,
+    );
+  });
 });
