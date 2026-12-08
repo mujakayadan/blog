@@ -19,6 +19,12 @@ const RF_PAPER_DIR =
 const ANTARCTICA_MU_PAPER_DIR =
   process.env.ANTARCTICA_MU_PAPER_DIR ??
   path.resolve(repoRoot, "..", "..", "antarctica-mu-hypothesis");
+const FOLIATION_PAPER1_DIR =
+  process.env.FOLIATION_PAPER1_DIR ??
+  path.resolve(repoRoot, "..", "foliation-light-unification", "papers", "paper1");
+const FOLIATION_PAPER2_DIR =
+  process.env.FOLIATION_PAPER2_DIR ??
+  path.resolve(repoRoot, "..", "foliation-light-unification", "papers", "paper2");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -762,6 +768,34 @@ function main() {
     paperMetadata: { fallbackTitle: "Antarctica as the Hypothetical Lost Continent of Mu" },
   });
 
+  const foliationPaper1En = convertLatexDocument({
+    texPath: path.join(FOLIATION_PAPER1_DIR, "main.tex"),
+    baseDir: FOLIATION_PAPER1_DIR,
+    bibPath: path.join(FOLIATION_PAPER1_DIR, "refs.bib"),
+    slug: "foliation-light-5d-sfed",
+    figureSourceDir: path.join(FOLIATION_PAPER1_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "foliation-light-5d-sfed"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle:
+        "5D Static Foliation Electrodynamics: Higher-Dimensional Projection, Relational Speed of Light, and Quantum-Optical Bounds",
+    },
+  });
+
+  const foliationPaper2En = convertLatexDocument({
+    texPath: path.join(FOLIATION_PAPER2_DIR, "main.tex"),
+    baseDir: FOLIATION_PAPER2_DIR,
+    bibPath: path.join(FOLIATION_PAPER2_DIR, "refs.bib"),
+    slug: "foliation-unification-11d",
+    figureSourceDir: path.join(FOLIATION_PAPER2_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "foliation-unification-11d"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle:
+        "11D Foliation-Preserving Unification, Curved-Brane Piercing Kinematics, and Self-Supervised Theory Discovery",
+    },
+  });
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -918,6 +952,74 @@ function main() {
           headings: antarcticaMuEn.headings,
           readingTimeMinutes: antarcticaMuEn.readingTimeMinutes,
           ...(antarcticaMuEn.pdfUrl ? { pdfUrl: antarcticaMuEn.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "foliation-light-5d-sfed",
+      kind: "paper",
+      date: "2026-12",
+      authors: ["Muja Kayadan"],
+      tags: [
+        "Theoretical Physics",
+        "Kaluza-Klein",
+        "Foliation",
+        "Quantum Optics",
+        "Extra Dimensions",
+      ],
+      repoUrl: "https://github.com/mujakayadan/foliation-light-unification",
+      bibtex: `@article{kayadan2026foliation5d,
+  author = {Kayadan, Muja},
+  title = {${foliationPaper1En.title}},
+  year = {2026},
+  url = {https://blog.mujakayadan.com/papers/foliation-light-5d-sfed}
+}`,
+      citations: foliationPaper1En.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: foliationPaper1En.title,
+          abstract: foliationPaper1En.abstract,
+          markdown: foliationPaper1En.markdown,
+          headings: foliationPaper1En.headings,
+          readingTimeMinutes: foliationPaper1En.readingTimeMinutes,
+          ...(foliationPaper1En.pdfUrl ? { pdfUrl: foliationPaper1En.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "foliation-unification-11d",
+      kind: "paper",
+      date: "2026-12",
+      authors: ["Muja Kayadan"],
+      tags: [
+        "Theoretical Physics",
+        "Horava-Lifshitz",
+        "Orbifold",
+        "Shapiro Delay",
+        "Scientific ML",
+      ],
+      repoUrl: "https://github.com/mujakayadan/foliation-light-unification",
+      bibtex: `@article{kayadan2026foliation11d,
+  author = {Kayadan, Muja},
+  title = {${foliationPaper2En.title}},
+  year = {2026},
+  url = {https://blog.mujakayadan.com/papers/foliation-unification-11d}
+}`,
+      citations: foliationPaper2En.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: foliationPaper2En.title,
+          abstract: foliationPaper2En.abstract,
+          markdown: foliationPaper2En.markdown,
+          headings: foliationPaper2En.headings,
+          readingTimeMinutes: foliationPaper2En.readingTimeMinutes,
+          ...(foliationPaper2En.pdfUrl ? { pdfUrl: foliationPaper2En.pdfUrl } : {}),
         },
       },
     },

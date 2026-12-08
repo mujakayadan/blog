@@ -121,4 +121,46 @@ describe("PaperReader", () => {
       paper.variants.en?.pdfUrl,
     );
   });
+
+  it("renders /papers/foliation-light-5d-sfed with tables, KaTeX, and PDF link", () => {
+    const paper = importedPapers.find((item) => item.slug === "foliation-light-5d-sfed");
+    expect(paper).toBeDefined();
+    if (!paper) return;
+
+    render(
+      <MemoryRouter initialEntries={["/papers/foliation-light-5d-sfed"]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const enTitle = paper.variants.en?.title ?? "";
+    expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(document.querySelector(".katex")).not.toBeNull();
+    expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
+      "href",
+      paper.variants.en?.pdfUrl,
+    );
+  });
+
+  it("renders /papers/foliation-unification-11d with tables, KaTeX, and PDF link", () => {
+    const paper = importedPapers.find((item) => item.slug === "foliation-unification-11d");
+    expect(paper).toBeDefined();
+    if (!paper) return;
+
+    render(
+      <MemoryRouter initialEntries={["/papers/foliation-unification-11d"]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const enTitle = paper.variants.en?.title ?? "";
+    expect(screen.getByRole("heading", { name: enTitle })).toBeInTheDocument();
+    expect(document.querySelectorAll("table").length).toBeGreaterThan(0);
+    expect(document.querySelector(".katex")).not.toBeNull();
+    expect(screen.getByRole("link", { name: /download pdf/i })).toHaveAttribute(
+      "href",
+      paper.variants.en?.pdfUrl,
+    );
+  });
 });

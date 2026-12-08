@@ -43,6 +43,11 @@ jobs:
           repository: mujakayadan/antarctica-mu-hypothesis
           path: antarctica-mu-hypothesis
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/foliation-light-unification
+          path: foliation-light-unification
+
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
@@ -66,6 +71,8 @@ jobs:
           WILDLIFE_PAPER_DIR: ${{ github.workspace }}/fairfield-wildlife/paper
           RF_PAPER_DIR: ${{ github.workspace }}/rf-energy-harvesting/paper
           ANTARCTICA_MU_PAPER_DIR: ${{ github.workspace }}/antarctica-mu-hypothesis
+          FOLIATION_PAPER1_DIR: ${{ github.workspace }}/foliation-light-unification/papers/paper1
+          FOLIATION_PAPER2_DIR: ${{ github.workspace }}/foliation-light-unification/papers/paper2
         run: pnpm --dir blog run import:papers && pnpm --dir blog run format
 
       - name: Run check
