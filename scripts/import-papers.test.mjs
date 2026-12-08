@@ -140,4 +140,19 @@ describe("convertLatexDocument", () => {
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
+
+  it("handles nested formatting, math with & inside tabular cells, and forward refs", () => {
+    const tableMd = convertTabularToMarkdown(
+      String.raw`
+\toprule
+Matrix & Label \\
+\midrule
+$\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}$ & \textbf{\emph{Identity}} \\
+\bottomrule
+`,
+    );
+    expect(tableMd).toContain(
+      "| $\\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}$ | ***Identity*** |",
+    );
+  });
 });
