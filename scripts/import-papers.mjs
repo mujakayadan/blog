@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseLatex } from "./latex-ast.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
@@ -188,30 +189,6 @@ function slugifyHeading(text, seenIds) {
   return count === 0 ? base : `${base}-${count + 1}`;
 }
 
-function replaceCommandWithArg(str, cmdName, replacer) {
-  let out = "";
-  let idx = 0;
-  const token = `\\${cmdName}{`;
-  while (idx < str.length) {
-    const pos = str.indexOf(token, idx);
-    if (pos === -1) {
-      out += str.slice(idx);
-      break;
-    }
-    out += str.slice(idx, pos);
-    const braceStart = pos + token.length - 1;
-    const braceEnd = findMatchingBrace(str, braceStart);
-    if (braceEnd === -1) {
-      out += str.slice(pos);
-      break;
-    }
-    const inner = str.slice(braceStart + 1, braceEnd);
-    out += replacer(inner);
-    idx = braceEnd + 1;
-  }
-  return out;
-}
-
 const LATEX_ACCENT_COMBINING = {
   "'": "\u0301",
   "`": "\u0300",
@@ -227,210 +204,381 @@ const LATEX_ACCENT_COMBINING = {
   r: "\u030A",
 };
 
-function decodeLatexAccents(str) {
-  return str
-    .replace(/\\(['`^"~=.])(?:\{([A-Za-z])\}|([A-Za-z]))/g, (_m, acc, braced, bare) => {
-      const ch = braced ?? bare;
-      const comb = LATEX_ACCENT_COMBINING[acc];
-      return comb ? `${ch}${comb}`.normalize("NFC") : ch;
-    })
-    .replace(/\\([uvcHr])\{([A-Za-z])\}/g, (_m, acc, ch) => {
-      const comb = LATEX_ACCENT_COMBINING[acc];
-      return comb ? `${ch}${comb}`.normalize("NFC") : ch;
-    });
+const THEOREM_LABELS = {
+  theorem: "Theorem",
+  proposition: "Proposition",
+  lemma: "Lemma",
+  corollary: "Corollary",
+  definition: "Definition",
+  remark: "Remark",
+};
+
+const IGNORED_COMMANDS = new Set([
+  "noindent",
+  "centering",
+  "raggedright",
+  "arraybackslash",
+  "small",
+  "footnotesize",
+  "scriptsize",
+  "medskip",
+  "bigskip",
+  "smallskip",
+  "hfill",
+  "par",
+  "vspace",
+  "hspace",
+  "clearpage",
+  "listoffigures",
+  "listoftables",
+  "maketitle",
+  "bibliographystyle",
+  "bibliography",
+  "printbibliography",
+  "title",
+  "author",
+  "date",
+  "thanks",
+  "renewcommand",
+  "setlength",
+  "label",
+  "toprule",
+  "midrule",
+  "bottomrule",
+  "cmidrule",
+  "cline",
+  "hline",
+]);
+
+function renderAccentNode(accent, ch) {
+  const comb = LATEX_ACCENT_COMBINING[accent];
+  return comb ? `${ch}${comb}`.normalize("NFC") : ch;
 }
 
-export function convertInlineLatex(text, { preserveMath = true } = {}) {
-  const codePlaceholders = [];
-  const tableSepPlaceholders = [];
-  const mathPlaceholders = [];
-  let work = text
-    .replace(/```[\s\S]*?```/g, (m) => {
-      const id = `@@CODE_${codePlaceholders.length}@@`;
-      codePlaceholders.push(m);
-      return id;
-    })
-    .replace(/^\|(?:\s*---\s*\|)+\s*$/gm, (m) => {
-      const id = `@@TSEP_${tableSepPlaceholders.length}@@`;
-      tableSepPlaceholders.push(m);
-      return id;
-    });
-
-  if (preserveMath) {
-    work = work.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+?\$/g, (m) => {
-      const id = `@@MATH_${mathPlaceholders.length}@@`;
-      mathPlaceholders.push(m);
-      return id;
-    });
+function renderEscapeNode(ch) {
+  switch (ch) {
+    case ",":
+    case ";":
+    case " ":
+      return " ";
+    case "!":
+      return "";
+    case "%":
+    case "&":
+    case "$":
+    case "_":
+    case "#":
+    case "{":
+    case "}":
+      return ch;
+    default:
+      return /\s/.test(ch) ? " " : `\\${ch}`;
   }
+}
 
-  work = replaceCommandWithArg(work, "href", (url) => {
-    return `__HREF_URL(${url})__`;
-  });
-  // Handle \href{url}{text} properly
-  work = work.replace(/__HREF_URL\(([^)]+)\)__\{([^}]*)\}/g, "[$2]($1)");
-
-  for (let pass = 0; pass < 3; pass++) {
-    work = replaceCommandWithArg(work, "textbf", (s) => `**${s}**`);
-    work = replaceCommandWithArg(work, "emph", (s) => `*${s}*`);
-    work = replaceCommandWithArg(work, "textit", (s) => `*${s}*`);
-    work = replaceCommandWithArg(work, "textsc", (s) => s);
-    work = replaceCommandWithArg(work, "texttt", (s) => `\`${s}\``);
-    work = replaceCommandWithArg(work, "url", (s) => `[${s}](${s})`);
-    work = replaceCommandWithArg(work, "text", (s) => s);
-  }
-
-  work = decodeLatexAccents(work)
-    .replace(/\\noindent\b/g, "")
-    .replace(/\\centering\b/g, "")
-    .replace(/\\raggedright\b/g, "")
-    .replace(/\\arraybackslash\b/g, "")
-    .replace(/\\small\b/g, "")
-    .replace(/\\footnotesize\b/g, "")
-    .replace(/\\scriptsize\b/g, "")
-    .replace(/\\(?:medskip|bigskip|smallskip|hfill|par)\b/g, "")
-    .replace(/\\(?:vspace|hspace)\*?\{[^}]*\}/g, "")
-    .replace(/\\newline\b/g, " ")
-    .replace(/\\,/g, " ")
-    .replace(/\\;/g, " ")
-    .replace(/\\\s+/g, " ")
+function renderTextValue(val) {
+  return val
     .replace(/~/g, " ")
-    .replace(/\\%/g, "%")
-    .replace(/\\&/g, "&")
-    .replace(/\\\$/g, "$")
-    .replace(/\\_/g, "_")
-    .replace(/\\#/g, "#")
     .replace(/---/g, "—")
     .replace(/--/g, "–")
     .replace(/(?<!`)``(?!`)/g, '"')
-    .replace(/(?<!')''(?!')/g, '"')
-    .replace(/\\textasciicircum(?:\{\})?/g, "^")
-    .replace(/\\textasciitilde(?:\{\})?/g, "~");
-
-  if (preserveMath) {
-    work = work.replace(/@@MATH_(\d+)@@/g, (_m, i) =>
-      mathPlaceholders[Number(i)].replace(/\\text\{--\}/g, "\\text{–}"),
-    );
-  }
-
-  work = work
-    .replace(/@@TSEP_(\d+)@@/g, (_m, i) => tableSepPlaceholders[Number(i)])
-    .replace(/@@CODE_(\d+)@@/g, (_m, i) => codePlaceholders[Number(i)]);
-
-  return work;
+    .replace(/(?<!')''(?!')/g, '"');
 }
 
-function replaceMulticolumn(tex) {
+function renderAstNodes(nodes, ctx) {
   let out = "";
-  let idx = 0;
-  const token = "\\multicolumn";
-
-  while (idx < tex.length) {
-    const pos = tex.indexOf(token, idx);
-    if (pos === -1) {
-      out += tex.slice(idx);
-      break;
-    }
-    out += tex.slice(idx, pos);
-
-    let cursor = pos + token.length;
-    const readBraceArg = () => {
-      while (cursor < tex.length && /\s/.test(tex[cursor])) cursor++;
-      if (tex[cursor] !== "{") return null;
-      const end = findMatchingBrace(tex, cursor);
-      if (end === -1) return null;
-      const val = tex.slice(cursor + 1, end);
-      cursor = end + 1;
-      return val;
-    };
-
-    const spanRaw = readBraceArg();
-    const alignRaw = readBraceArg();
-    const content = readBraceArg();
-    if (spanRaw === null || alignRaw === null || content === null) {
-      out += token;
-      idx = pos + token.length;
-      continue;
-    }
-
-    const span = Number.parseInt(spanRaw.trim(), 10);
-    const extraCols = Number.isFinite(span) && span > 1 ? " & ".repeat(span - 1) : "";
-    out += `${content}${extraCols}`;
-    idx = cursor;
+  for (const node of nodes) {
+    out += renderAstNode(node, ctx);
   }
-
   return out;
 }
 
-export function extractTabularBody(tblBody) {
-  const beginRe = /\\begin\{(tabularx|tabular\*|tabular)\}/g;
-  const match = beginRe.exec(tblBody);
-  if (!match) return null;
-
-  const envName = match[1];
-  let idx = match.index + match[0].length;
-
-  const skipWhitespace = () => {
-    while (idx < tblBody.length && /\s/.test(tblBody[idx])) idx++;
-  };
-
-  const skipOptionalBracket = () => {
-    skipWhitespace();
-    if (tblBody[idx] === "[") {
-      const optEnd = tblBody.indexOf("]", idx);
-      if (optEnd !== -1) idx = optEnd + 1;
+function renderAstNode(node, ctx) {
+  const preserveMath = ctx.preserveMath ?? true;
+  switch (node.type) {
+    case "text":
+      return renderTextValue(node.value);
+    case "escape":
+      return renderEscapeNode(node.char);
+    case "accent":
+      return renderAccentNode(node.accent, node.char);
+    case "linebreak":
+      return " ";
+    case "group":
+      return renderAstNodes(node.children, ctx);
+    case "math": {
+      if (!preserveMath) return node.raw;
+      const normalized = node.raw.replace(/\\text\{--\}/g, "\\text{–}");
+      return node.display ? `$$${normalized}$$` : `$${normalized}$`;
     }
-  };
-
-  skipOptionalBracket();
-
-  if (envName === "tabularx" || envName === "tabular*") {
-    skipWhitespace();
-    if (tblBody[idx] === "{") {
-      const widthEnd = findMatchingBrace(tblBody, idx);
-      if (widthEnd === -1) return null;
-      idx = widthEnd + 1;
+    case "command": {
+      const { name, optArgs, args } = node;
+      if (IGNORED_COMMANDS.has(name)) return "";
+      if (name === "newline") return " ";
+      if (name === "textasciicircum") return "^";
+      if (name === "textasciitilde") return "~";
+      if (name === "textbf") {
+        const inner = renderAstNodes(args[0]?.children ?? [], ctx);
+        if (inner === "*Index Terms—*") return "**Index Terms:** ";
+        return `**${inner}**`;
+      }
+      if (name === "emph" || name === "textit") {
+        return `*${renderAstNodes(args[0]?.children ?? [], ctx)}*`;
+      }
+      if (name === "textsc" || name === "text") {
+        return renderAstNodes(args[0]?.children ?? [], ctx);
+      }
+      if (name === "texttt") return `\`${renderAstNodes(args[0]?.children ?? [], ctx)}\``;
+      if (name === "url") {
+        const u = (args[0]?.raw ?? "").trim();
+        return `[${u}](${u})`;
+      }
+      if (name === "href") {
+        const u = (args[0]?.raw ?? "").trim();
+        const label = renderAstNodes(args[1]?.children ?? [], ctx);
+        return `[${label}](${u})`;
+      }
+      if (name === "ref") {
+        const key = (args[0]?.raw ?? "").trim();
+        return ctx.labelNumbers?.get(key) ?? key;
+      }
+      if (name === "eqref") {
+        const key = (args[0]?.raw ?? "").trim();
+        return `(${ctx.labelNumbers?.get(key) ?? key})`;
+      }
+      if (name === "cite" || name === "citep" || name === "citet") {
+        if (!ctx.resolveCite) return node.raw;
+        return ctx.resolveCite(args[0]?.raw ?? "");
+      }
+      if (name === "section" || name === "subsection" || name === "subsubsection") {
+        const headingText = renderAstNodes(args[0]?.children ?? [], ctx)
+          .replace(/\s+/g, " ")
+          .trim();
+        const hashes = name === "section" ? "##" : name === "subsection" ? "###" : "####";
+        return `\n${hashes} ${headingText}\n`;
+      }
+      if (name === "twocolumn") {
+        if (optArgs[0]) return renderAstNodes(optArgs[0].children, ctx);
+        return "";
+      }
+      return node.raw;
     }
-    skipOptionalBracket();
+    case "environment":
+      return renderEnvironmentNode(node, ctx);
+    default:
+      return "";
   }
-
-  skipWhitespace();
-  if (tblBody[idx] === "{") {
-    const specEnd = findMatchingBrace(tblBody, idx);
-    if (specEnd === -1) return null;
-    idx = specEnd + 1;
-  }
-
-  const endTag = `\\end{${envName}}`;
-  const endIdx = tblBody.indexOf(endTag, idx);
-  if (endIdx === -1) return null;
-
-  return tblBody.slice(idx, endIdx);
 }
 
-export function convertTabularToMarkdown(tabularBody) {
-  const cleaned = replaceMulticolumn(
-    tabularBody
-      .replace(/\\toprule/g, "")
-      .replace(/\\midrule/g, "")
-      .replace(/\\bottomrule/g, "")
-      .replace(/\\cmidrule(?:\([^)]*\))?\{[^}]*\}/g, "")
-      .replace(/\\cline\{[^}]*\}/g, "")
-      .replace(/\\hline/g, ""),
-  );
+function findDescendantNodes(nodes, predicate) {
+  const matches = [];
+  for (const node of nodes) {
+    if (predicate(node)) matches.push(node);
+    if (node.children?.length) matches.push(...findDescendantNodes(node.children, predicate));
+    if (node.args?.length) {
+      for (const arg of node.args) matches.push(...findDescendantNodes(arg.children, predicate));
+    }
+    if (node.optArgs?.length) {
+      for (const opt of node.optArgs) matches.push(...findDescendantNodes(opt.children, predicate));
+    }
+  }
+  return matches;
+}
 
-  const rawRows = cleaned
-    .split(/\\\\(?:\[[^\]]*\])?/)
-    .map((r) => r.trim())
-    .filter((r) => r.length > 0);
+function renderEnvironmentNode(env, ctx) {
+  const { name, optArgs, rawBody, children } = env;
 
+  if (name === "abstract") return "";
+  if (name === "@twocolumnfalse" || name === "center") {
+    return renderAstNodes(children, ctx);
+  }
+
+  if (
+    name === "equation" ||
+    name === "equation*" ||
+    name === "align" ||
+    name === "align*" ||
+    name === "multline" ||
+    name === "multline*" ||
+    name === "gather" ||
+    name === "gather*"
+  ) {
+    const cleanMath = rawBody.replace(/\\label\{[^}]+\}/g, "").trim();
+    if (name.startsWith("align")) {
+      return `\n$$\n\\begin{aligned}\n${cleanMath}\n\\end{aligned}\n$$\n`;
+    }
+    if (name.startsWith("multline") || name.startsWith("gather")) {
+      return `\n$$\n\\begin{gathered}\n${cleanMath}\n\\end{gathered}\n$$\n`;
+    }
+    return `\n$$\n${cleanMath}\n$$\n`;
+  }
+
+  if (name === "itemize" || name === "enumerate") {
+    return `\n${renderListNodes(children, name === "enumerate", ctx)}\n`;
+  }
+
+  if (name in THEOREM_LABELS) {
+    const num = ctx.envNumbers?.get(env) ?? 1;
+    const heading = THEOREM_LABELS[name];
+    const optText = optArgs[0] ? ` (${renderAstNodes(optArgs[0].children, ctx).trim()})` : "";
+    const inner = renderAstNodes(children, ctx).trim();
+    return `\n**${heading} ${num}${optText}.** ${inner}\n`;
+  }
+
+  if (name === "proof") {
+    const label = optArgs[0] ? renderAstNodes(optArgs[0].children, ctx).trim() : "Proof";
+    const inner = renderAstNodes(children, ctx).trim();
+    return `\n*${label}.* ${inner} $\\square$\n`;
+  }
+
+  if (name === "figure" || name === "figure*") {
+    const figNum = ctx.envNumbers?.get(env) ?? 1;
+    const captionNode = findDescendantNodes(
+      children,
+      (n) => n.type === "command" && n.name === "caption",
+    )[0];
+    const caption = captionNode
+      ? renderAstNodes(captionNode.args[0]?.children ?? [], ctx)
+          .replace(/\s+/g, " ")
+          .trim()
+      : "";
+
+    const forestNode = findDescendantNodes(
+      children,
+      (n) => n.type === "environment" && n.name === "forest",
+    )[0];
+    if (forestNode) {
+      const treeText = convertForestToText(forestNode.rawBody);
+      return `\n\`\`\`tree\n${treeText}\n\`\`\`\n\n*Figure ${figNum}: ${caption}*\n`;
+    }
+
+    const imgNode = findDescendantNodes(
+      children,
+      (n) => n.type === "command" && n.name === "includegraphics",
+    )[0];
+    if (imgNode && ctx.copyFigure) {
+      const pngName = ctx.copyFigure(imgNode.args[0]?.raw ?? "");
+      if (pngName) {
+        return `\n![Figure ${figNum}: ${caption}](/papers/${ctx.slug}/${pngName})\n\n*Figure ${figNum}: ${caption}*\n`;
+      }
+    }
+    return "";
+  }
+
+  if (name === "table" || name === "table*") {
+    const tableNum = ctx.envNumbers?.get(env) ?? 1;
+    const captionNode = findDescendantNodes(
+      children,
+      (n) => n.type === "command" && n.name === "caption",
+    )[0];
+    const caption = captionNode
+      ? renderAstNodes(captionNode.args[0]?.children ?? [], ctx)
+          .replace(/\s+/g, " ")
+          .trim()
+      : "";
+
+    const tabularNode = findDescendantNodes(
+      children,
+      (n) =>
+        n.type === "environment" &&
+        (n.name === "tabular" || n.name === "tabular*" || n.name === "tabularx"),
+    )[0];
+    if (!tabularNode) return "";
+    const mdTable = convertTabularAstToMarkdown(tabularNode.rawBody, ctx);
+    return `\n*Table ${tableNum}: ${caption}*\n\n${mdTable}\n`;
+  }
+
+  return renderAstNodes(children, ctx);
+}
+
+export function convertInlineLatex(text, { preserveMath = true } = {}) {
+  return renderAstNodes(parseLatex(text), { preserveMath });
+}
+
+export function extractTabularBody(tblBody) {
+  const nodes = parseLatex(tblBody);
+  const tabularNode = findDescendantNodes(
+    nodes,
+    (n) =>
+      n.type === "environment" &&
+      (n.name === "tabular" || n.name === "tabular*" || n.name === "tabularx"),
+  )[0];
+  return tabularNode ? tabularNode.rawBody : null;
+}
+
+function splitTabularRows(nodes) {
+  const rows = [];
+  let current = [];
+  for (const node of nodes) {
+    if (node.type === "linebreak") {
+      rows.push(current);
+      current = [];
+      continue;
+    }
+    if (
+      node.type === "command" &&
+      (node.name === "toprule" ||
+        node.name === "midrule" ||
+        node.name === "bottomrule" ||
+        node.name === "cmidrule" ||
+        node.name === "cline" ||
+        node.name === "hline")
+    ) {
+      continue;
+    }
+    current.push(node);
+  }
+  if (current.some((n) => n.type !== "text" || n.value.trim().length > 0)) {
+    rows.push(current);
+  }
+  return rows;
+}
+
+function splitRowCells(rowNodes) {
+  const cells = [];
+  let current = [];
+  for (const node of rowNodes) {
+    if (node.type === "command" && node.name === "multicolumn") {
+      const span = Number.parseInt((node.args[0]?.raw ?? "1").trim(), 10);
+      const contentNodes = node.args[2]?.children ?? [];
+      current.push(...contentNodes);
+      if (Number.isFinite(span) && span > 1) {
+        for (let k = 1; k < span; k++) {
+          cells.push(current);
+          current = [];
+        }
+      }
+      continue;
+    }
+    if (node.type === "text" && node.value.includes("&")) {
+      const parts = node.value.split("&");
+      if (parts[0]) current.push({ type: "text", value: parts[0] });
+      for (let p = 1; p < parts.length; p++) {
+        cells.push(current);
+        current = parts[p] ? [{ type: "text", value: parts[p] }] : [];
+      }
+      continue;
+    }
+    current.push(node);
+  }
+  cells.push(current);
+  return cells;
+}
+
+function convertTabularAstToMarkdown(tabularBody, ctx = {}) {
+  const nodes = parseLatex(tabularBody);
+  const rawRows = splitTabularRows(nodes);
   if (rawRows.length === 0) return "";
 
-  const rows = rawRows.map((row) =>
-    row
-      .split(/(?<!\\)&/)
-      .map((cell) => convertInlineLatex(cell.trim()).replace(/\|/g, "\\|").replace(/\s+/g, " ")),
-  );
+  const rows = rawRows
+    .map((rowNodes) =>
+      splitRowCells(rowNodes).map((cellNodes) =>
+        renderAstNodes(cellNodes, ctx).trim().replace(/\|/g, "\\|").replace(/\s+/g, " "),
+      ),
+    )
+    .filter((cells) => cells.some((c) => c.length > 0));
+
+  if (rows.length === 0) return "";
 
   const colCount = Math.max(...rows.map((r) => r.length));
   const normalizeRow = (r) => {
@@ -443,6 +591,10 @@ export function convertTabularToMarkdown(tabularBody) {
   const separator = `| ${Array(colCount).fill("---").join(" | ")} |`;
   const body = rows.slice(1).map(normalizeRow);
   return [header, separator, ...body].join("\n");
+}
+
+export function convertTabularToMarkdown(tabularBody) {
+  return convertTabularAstToMarkdown(tabularBody, { preserveMath: true });
 }
 
 function convertForestToText(forestBody) {
@@ -484,18 +636,105 @@ function convertForestToText(forestBody) {
   return out.join("\n");
 }
 
-function convertListEnvironment(body, ordered) {
-  const items = body
-    .split(/\\item\b/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+function renderListNodes(children, ordered, ctx) {
+  const items = [];
+  let current = [];
+  let seenItem = false;
+  for (const node of children) {
+    if (node.type === "command" && node.name === "item") {
+      if (seenItem) items.push(current);
+      current = [];
+      seenItem = true;
+      continue;
+    }
+    if (seenItem) current.push(node);
+  }
+  if (seenItem) items.push(current);
+
   return items
-    .map((item, idx) => {
+    .map((itemNodes, idx) => {
       const prefix = ordered ? `${idx + 1}. ` : "- ";
-      const text = convertInlineLatex(item).replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
-      return `${prefix}${text}`;
+      const rendered = renderAstNodes(itemNodes, ctx)
+        .replace(/\n{2,}/g, "\n\n")
+        .trim();
+      const lines = rendered.split("\n");
+      const firstLine = lines[0]?.trim() ?? "";
+      const rest = lines
+        .slice(1)
+        .map((l) => (l.trim() ? `  ${l.trim()}` : ""))
+        .join("\n");
+      return rest ? `${prefix}${firstLine}\n${rest}` : `${prefix}${firstLine}`;
     })
     .join("\n");
+}
+
+function collectAstLabels(nodes, state) {
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (node.type === "command" && node.name === "twocolumn" && node.optArgs[0]) {
+      collectAstLabels(node.optArgs[0].children, state);
+      continue;
+    }
+    if (node.type === "command" && node.name === "section" && !node.star) {
+      state.secCounter++;
+      // Check immediate sibling or whitespace+label
+      for (let j = i + 1; j < nodes.length; j++) {
+        const sib = nodes[j];
+        if (sib.type === "text" && /^\s*$/.test(sib.value)) continue;
+        if (sib.type === "command" && sib.name === "label") {
+          state.labelNumbers.set((sib.args[0]?.raw ?? "").trim(), String(state.secCounter));
+        }
+        break;
+      }
+      continue;
+    }
+    if (node.type === "environment") {
+      if (node.name === "figure" || node.name === "figure*") {
+        state.figCounter++;
+        state.envNumbers.set(node, state.figCounter);
+        const lbl = findDescendantNodes(
+          node.children,
+          (n) => n.type === "command" && n.name === "label",
+        )[0];
+        if (lbl) state.labelNumbers.set((lbl.args[0]?.raw ?? "").trim(), String(state.figCounter));
+      } else if (node.name === "table" || node.name === "table*") {
+        state.tableCounter++;
+        state.envNumbers.set(node, state.tableCounter);
+        const lbl = findDescendantNodes(
+          node.children,
+          (n) => n.type === "command" && n.name === "label",
+        )[0];
+        if (lbl)
+          state.labelNumbers.set((lbl.args[0]?.raw ?? "").trim(), String(state.tableCounter));
+      } else if (node.name in THEOREM_LABELS) {
+        const next = (state.theoremCounters.get(node.name) ?? 0) + 1;
+        state.theoremCounters.set(node.name, next);
+        state.envNumbers.set(node, next);
+        for (const child of node.children) {
+          if (child.type === "text" && /^\s*$/.test(child.value)) continue;
+          if (child.type === "command" && child.name === "label") {
+            state.labelNumbers.set((child.args[0]?.raw ?? "").trim(), String(next));
+          }
+          break;
+        }
+      } else if (
+        (node.name === "equation" ||
+          node.name === "align" ||
+          node.name === "multline" ||
+          node.name === "gather") &&
+        !node.name.endsWith("*")
+      ) {
+        const eqLabel = node.rawBody.match(/\\label\{([^}]+)\}/);
+        if (eqLabel) {
+          state.eqCounter++;
+          state.labelNumbers.set(eqLabel[1].trim(), String(state.eqCounter));
+        }
+      }
+      if (node.children?.length) {
+        collectAstLabels(node.children, state);
+      }
+    }
+  }
 }
 
 export function convertLatexDocument({
@@ -521,182 +760,26 @@ export function convertLatexDocument({
   const abstractRaw = raw.match(/\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/)?.[1] ?? "";
   const abstract = convertInlineLatex(abstractRaw).replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
 
-  // Extract body between \begin{document} and \end{document}
   const docMatch = raw.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
-  let body = docMatch ? docMatch[1] : raw;
+  const rawBody = docMatch ? docMatch[1] : raw;
+  const ast = parseLatex(rawBody);
 
-  body = replaceCommandWithArg(body, "title", () => "");
-  body = replaceCommandWithArg(body, "author", () => "");
-  body = replaceCommandWithArg(body, "date", () => "");
-  body = replaceCommandWithArg(body, "thanks", () => "");
-
-  body = body
-    .replace(/\\maketitle/g, "")
-    .replace(/\\begin\{abstract\}[\s\S]*?\\end\{abstract\}/g, "")
-    .replace(/\\(?:begin|end)\{@twocolumnfalse\}/g, "")
-    .replace(/\\(?:vspace|hspace)\*?\{[^}]*\}/g, "")
-    .replace(/\\twocolumn\s*\[\s*\]/g, "")
-    .replace(/\\renewcommand\{[^}]*\}\{[^}]*\}/g, "")
-    .replace(/\\setlength\{[^}]*\}\{[^}]*\}/g, "")
-    .replace(/\\noindent\\textbf\{\\textit\{Index Terms---\}\}\s*/g, "**Index Terms:** ")
-    .replace(/\\clearpage/g, "")
-    .replace(/\\listoffigures/g, "")
-    .replace(/\\listoftables/g, "")
-    .replace(/\\bibliographystyle\{[^}]*\}/g, "")
-    .replace(/\\bibliography\{[^}]*\}/g, "")
-    .replace(/\\printbibliography/g, "");
-
-  // Collect labels for figures, tables, sections in document order
-  const labelNumbers = new Map();
-  let figCounter = 0;
-  let tableCounter = 0;
-
-  // Replace figures first
-  body = body.replace(
-    /\\begin\{figure\*?\}(?:\[[^\]]*\])?([\s\S]*?)\\end\{figure\*?\}/g,
-    (_m, figBody) => {
-      figCounter++;
-      const labelMatch = figBody.match(/\\label\{([^}]+)\}/);
-      if (labelMatch) labelNumbers.set(labelMatch[1], String(figCounter));
-
-      const captionRaw = extractCommandArg(figBody, /\\caption\{/) ?? "";
-      const caption = convertInlineLatex(captionRaw).replace(/\s+/g, " ").trim();
-
-      const forestMatch = figBody.match(/\\begin\{forest\}([\s\S]*?)\\end\{forest\}/);
-      if (forestMatch) {
-        const treeText = convertForestToText(forestMatch[1]);
-        return `\n\`\`\`tree\n${treeText}\n\`\`\`\n\n*Figure ${figCounter}: ${caption}*\n`;
-      }
-
-      const imgMatch = figBody.match(/\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/);
-      if (imgMatch) {
-        const imgRef = imgMatch[1].trim();
-        const baseName = path.basename(imgRef, path.extname(imgRef));
-        const pngName = `${baseName}.png`;
-        ensureDir(figurePublicDir);
-        const destPng = path.join(figurePublicDir, pngName);
-
-        const candidatePng = path.resolve(figureSourceDir, `${baseName}.png`);
-        const candidatePdf = path.resolve(baseDir, imgRef);
-        if (fs.existsSync(candidatePng)) {
-          fs.copyFileSync(candidatePng, destPng);
-        } else if (fs.existsSync(candidatePdf) && candidatePdf.endsWith(".pdf")) {
-          const outPrefix = path.join(figurePublicDir, baseName);
-          execFileSync("pdftoppm", ["-png", "-r", "220", "-singlefile", candidatePdf, outPrefix]);
-        }
-
-        return `\n![Figure ${figCounter}: ${caption}](/papers/${slug}/${pngName})\n\n*Figure ${figCounter}: ${caption}*\n`;
-      }
-
-      return "";
-    },
-  );
-
-  // Replace tables
-  body = body.replace(
-    /\\begin\{table\*?\}(?:\[[^\]]*\])?([\s\S]*?)\\end\{table\*?\}/g,
-    (_m, tblBody) => {
-      tableCounter++;
-      const labelMatch = tblBody.match(/\\label\{([^}]+)\}/);
-      if (labelMatch) labelNumbers.set(labelMatch[1], String(tableCounter));
-
-      const captionRaw = extractCommandArg(tblBody, /\\caption\{/) ?? "";
-      const caption = convertInlineLatex(captionRaw).replace(/\s+/g, " ").trim();
-
-      const tabularBody = extractTabularBody(tblBody);
-      if (!tabularBody) return "";
-      const mdTable = convertTabularToMarkdown(tabularBody);
-      return `\n*Table ${tableCounter}: ${caption}*\n\n${mdTable}\n`;
-    },
-  );
-
-  // Math environments -> $$ ... $$
-  let eqCounter = 0;
-  body = body.replace(
-    /\\begin\{(equation\*?|align\*?|multline\*?|gather\*?)\}([\s\S]*?)\\end\{\1\}/g,
-    (_m, env, mathBody) => {
-      if (!env.endsWith("*")) {
-        const eqLabel = mathBody.match(/\\label\{([^}]+)\}/);
-        if (eqLabel) {
-          eqCounter++;
-          labelNumbers.set(eqLabel[1], String(eqCounter));
-        }
-      }
-      const cleanMath = mathBody.replace(/\\label\{[^}]+\}/g, "").trim();
-      if (env.startsWith("align")) {
-        return `\n$$\n\\begin{aligned}\n${cleanMath}\n\\end{aligned}\n$$\n`;
-      }
-      if (env.startsWith("multline") || env.startsWith("gather")) {
-        return `\n$$\n\\begin{gathered}\n${cleanMath}\n\\end{gathered}\n$$\n`;
-      }
-      return `\n$$\n${cleanMath}\n$$\n`;
-    },
-  );
-
-  // Theorem-like environments and proofs
-  const theoremCounters = new Map();
-  const theoremLabels = {
-    theorem: "Theorem",
-    proposition: "Proposition",
-    lemma: "Lemma",
-    corollary: "Corollary",
-    definition: "Definition",
-    remark: "Remark",
+  const labelState = {
+    labelNumbers: new Map(),
+    envNumbers: new Map(),
+    theoremCounters: new Map(),
+    figCounter: 0,
+    tableCounter: 0,
+    secCounter: 0,
+    eqCounter: 0,
   };
-  body = body.replace(
-    /\\begin\{(theorem|proposition|lemma|corollary|definition|remark)\}(?:\[([^\]]*)\])?(?:\s*\\label\{([^}]+)\})?/g,
-    (_m, env, optTitle, label) => {
-      const next = (theoremCounters.get(env) ?? 0) + 1;
-      theoremCounters.set(env, next);
-      if (label) labelNumbers.set(label, String(next));
-      const heading = theoremLabels[env] ?? env;
-      const suffix = optTitle ? ` (${convertInlineLatex(optTitle).trim()})` : "";
-      return `\n**${heading} ${next}${suffix}.** `;
-    },
-  );
-  body = body.replace(/\\end\{(?:theorem|proposition|lemma|corollary|definition|remark)\}/g, "\n");
-  body = body
-    .replace(/\\begin\{proof\}(?:\[([^\]]*)\])?\s*/g, (_m, optTitle) => {
-      const label = optTitle ? convertInlineLatex(optTitle).trim() : "Proof";
-      return `\n*${label}.* `;
-    })
-    .replace(/\s*\\end\{proof\}/g, " $\\square$\n");
+  collectAstLabels(ast, labelState);
 
-  // Lists
-  body = body.replace(/\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/g, (_m, b) => {
-    return `\n${convertListEnvironment(b, false)}\n`;
-  });
-  body = body.replace(/\\begin\{enumerate\}([\s\S]*?)\\end\{enumerate\}/g, (_m, b) => {
-    return `\n${convertListEnvironment(b, true)}\n`;
-  });
-
-  // Remove section labels and map them
-  let secCounter = 0;
-  body = body.replace(
-    /\\(section|subsection|subsubsection)(\*?)\{((?:[^{}]|\{[^{}]*\})*)\}(?:\s*\\label\{([^}]+)\})?/g,
-    (_m, level, star, rawHeading, label) => {
-      if (level === "section" && !star) secCounter++;
-      if (label && !star) labelNumbers.set(label, String(secCounter));
-      const headingText = convertInlineLatex(rawHeading).replace(/\s+/g, " ").trim();
-      const hashes = level === "section" ? "##" : level === "subsection" ? "###" : "####";
-      return `\n${hashes} ${headingText}\n`;
-    },
-  );
-
-  // Strip remaining \label{...}
-  body = body.replace(/\\label\{[^}]+\}/g, "");
-
-  // Resolve \eqref{...} and \ref{...}
-  body = body
-    .replace(/\\eqref\{([^}]+)\}/g, (_m, key) => `(${labelNumbers.get(key) ?? key})`)
-    .replace(/\\ref\{([^}]+)\}/g, (_m, key) => labelNumbers.get(key) ?? key);
-
-  // Resolve \cite{...} / \citep{...} / \citet{...}
   const bibEntries = parseBibtex(bibPath);
   const citedOrder = [];
   const citeNumberMap = new Map();
 
-  body = body.replace(/\\cite[pt]?\{([^}]+)\}/g, (_m, keysRaw) => {
+  const resolveCite = (keysRaw) => {
     const keys = keysRaw
       .split(",")
       .map((k) => k.trim())
@@ -711,14 +794,42 @@ export function convertLatexDocument({
       return `[${n}](#ref-${n})`;
     });
     return `[${links.join(", ")}]`;
+  };
+
+  const copyFigure = (rawRef) => {
+    const imgRef = rawRef.trim();
+    if (!imgRef) return null;
+    const baseName = path.basename(imgRef, path.extname(imgRef));
+    const pngName = `${baseName}.png`;
+    ensureDir(figurePublicDir);
+    const destPng = path.join(figurePublicDir, pngName);
+
+    const candidatePng = path.resolve(figureSourceDir, `${baseName}.png`);
+    const candidatePdf = path.resolve(baseDir, imgRef);
+    if (fs.existsSync(candidatePng)) {
+      fs.copyFileSync(candidatePng, destPng);
+      return pngName;
+    }
+    if (fs.existsSync(candidatePdf) && candidatePdf.endsWith(".pdf")) {
+      const outPrefix = path.join(figurePublicDir, baseName);
+      execFileSync("pdftoppm", ["-png", "-r", "220", "-singlefile", candidatePdf, outPrefix]);
+      return pngName;
+    }
+    return null;
+  };
+
+  const rendered = renderAstNodes(ast, {
+    preserveMath: true,
+    labelNumbers: labelState.labelNumbers,
+    envNumbers: labelState.envNumbers,
+    resolveCite,
+    copyFigure,
+    slug,
   });
 
-  // Convert remaining inline LaTeX
-  body = convertInlineLatex(body);
-
-  // Clean up excessive blank lines
-  const markdown = body
+  const markdown = rendered
     .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
