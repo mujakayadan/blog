@@ -17,15 +17,7 @@ const WILDLIFE_PAPER_DIR =
   path.resolve(repoRoot, "..", "..", "fairfield-wildlife-v2", "paper");
 const RF_PAPER_DIR =
   process.env.RF_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "rf-energy-harvesting", "paper");
-const ANTARCTICA_MU_PAPER_DIR =
-  process.env.ANTARCTICA_MU_PAPER_DIR ??
-  path.resolve(repoRoot, "..", "..", "antarctica-mu-hypothesis");
-const FOLIATION_PAPER1_DIR =
-  process.env.FOLIATION_PAPER1_DIR ??
-  path.resolve(repoRoot, "..", "foliation-light-unification", "papers", "paper1");
-const FOLIATION_PAPER2_DIR =
-  process.env.FOLIATION_PAPER2_DIR ??
-  path.resolve(repoRoot, "..", "foliation-light-unification", "papers", "paper2");
+const PAPERS_DIR = process.env.PAPERS_DIR ?? path.resolve(repoRoot, "..", "..", "papers", "papers");
 const EGG_SEXING_PAPER1_DIR =
   process.env.EGG_SEXING_PAPER1_DIR ??
   path.resolve(repoRoot, "..", "..", "egg-sexing", "papers", "paper1");
@@ -894,6 +886,79 @@ export function convertLatexDocument({
   };
 }
 
+function importMonorepoPapers(papersRoot) {
+  if (!fs.existsSync(papersRoot)) return [];
+  const entries = fs
+    .readdirSync(papersRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  const results = [];
+  for (const dirName of entries) {
+    const paperDir = path.join(papersRoot, dirName);
+    const metaPath = path.join(paperDir, "meta.json");
+    if (!fs.existsSync(metaPath)) continue;
+
+    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+    const slug = meta.slug ?? dirName;
+    const year = String(meta.date ?? "2026").slice(0, 4);
+    const bibtexKey = meta.bibtexKey ?? `kayadan${year}${slug.replace(/[^a-z0-9]/gi, "")}`;
+    const authorsList = Array.isArray(meta.authors) ? meta.authors : ["Muja Kayadan"];
+    const bibAuthors = authorsList
+      .map((name) => {
+        const parts = name.trim().split(/\s+/);
+        if (parts.length < 2) return name;
+        const last = parts.at(-1);
+        const rest = parts.slice(0, -1).join(" ");
+        return `${last}, ${rest}`;
+      })
+      .join(" and ");
+
+    const converted = convertLatexDocument({
+      texPath: path.join(paperDir, meta.texFile ?? "main.tex"),
+      baseDir: paperDir,
+      bibPath: path.join(paperDir, meta.bibFile ?? "refs.bib"),
+      slug,
+      figureSourceDir: path.join(paperDir, "figures"),
+      figurePublicDir: path.join(PUBLIC_PAPERS_DIR, slug),
+      pdfMap: { source: meta.pdfFile ?? "main.pdf", dest: meta.pdfFile ?? "main.pdf" },
+      paperMetadata: { fallbackTitle: meta.title ?? slug },
+    });
+
+    results.push({
+      slug,
+      kind: meta.kind ?? "paper",
+      date: String(meta.date ?? "2026"),
+      ...(meta.revision ? { revision: meta.revision } : {}),
+      authors: authorsList,
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+      ...(meta.repoUrl ? { repoUrl: meta.repoUrl } : {}),
+      bibtex: `@article{${bibtexKey},
+  author = {${bibAuthors}},
+  title = {${converted.title}},
+  year = {${year}},
+  url = {https://blog.mujakayadan.com/papers/${slug}}
+}`,
+      citations: converted.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: converted.title,
+          abstract: converted.abstract,
+          markdown: converted.markdown,
+          headings: converted.headings,
+          readingTimeMinutes: converted.readingTimeMinutes,
+          ...(converted.pdfUrl ? { pdfUrl: converted.pdfUrl } : {}),
+        },
+      },
+    });
+  }
+  return results;
+}
+
 function main() {
   ensureDir(PUBLIC_PAPERS_DIR);
   ensureDir(path.dirname(OUTPUT_FILE));
@@ -955,44 +1020,7 @@ function main() {
     },
   });
 
-  const antarcticaMuEn = convertLatexDocument({
-    texPath: path.join(ANTARCTICA_MU_PAPER_DIR, "main.tex"),
-    baseDir: ANTARCTICA_MU_PAPER_DIR,
-    bibPath: path.join(ANTARCTICA_MU_PAPER_DIR, "refs.bib"),
-    slug: "antarctica-mu-hypothesis",
-    figureSourceDir: path.join(ANTARCTICA_MU_PAPER_DIR, "figures"),
-    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "antarctica-mu-hypothesis"),
-    pdfMap: { source: "main.pdf", dest: "main.pdf" },
-    paperMetadata: { fallbackTitle: "Antarctica as the Hypothetical Lost Continent of Mu" },
-  });
-
-  const foliationPaper1En = convertLatexDocument({
-    texPath: path.join(FOLIATION_PAPER1_DIR, "main.tex"),
-    baseDir: FOLIATION_PAPER1_DIR,
-    bibPath: path.join(FOLIATION_PAPER1_DIR, "refs.bib"),
-    slug: "foliation-light-5d-sfed",
-    figureSourceDir: path.join(FOLIATION_PAPER1_DIR, "figures"),
-    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "foliation-light-5d-sfed"),
-    pdfMap: { source: "main.pdf", dest: "main.pdf" },
-    paperMetadata: {
-      fallbackTitle:
-        "5D Static Foliation Electrodynamics: Higher-Dimensional Projection, Relational Speed of Light, and Quantum-Optical Bounds",
-    },
-  });
-
-  const foliationPaper2En = convertLatexDocument({
-    texPath: path.join(FOLIATION_PAPER2_DIR, "main.tex"),
-    baseDir: FOLIATION_PAPER2_DIR,
-    bibPath: path.join(FOLIATION_PAPER2_DIR, "refs.bib"),
-    slug: "foliation-unification-11d",
-    figureSourceDir: path.join(FOLIATION_PAPER2_DIR, "figures"),
-    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "foliation-unification-11d"),
-    pdfMap: { source: "main.pdf", dest: "main.pdf" },
-    paperMetadata: {
-      fallbackTitle:
-        "11D Foliation-Preserving Unification, Curved-Brane Piercing Kinematics, and Self-Supervised Theory Discovery",
-    },
-  });
+  const monorepoPapers = importMonorepoPapers(PAPERS_DIR);
 
   const eggSexingPaper1En = convertLatexDocument({
     texPath: path.join(EGG_SEXING_PAPER1_DIR, "main.tex"),
@@ -1146,108 +1174,7 @@ function main() {
         },
       },
     },
-    {
-      slug: "antarctica-mu-hypothesis",
-      kind: "paper",
-      date: "2026-12",
-      authors: ["Muja Kayadan"],
-      tags: [
-        "Paleoclimatology",
-        "Antarctica",
-        "Human Origins",
-        "Geophysics",
-        "Exploratory Hypothesis",
-      ],
-      repoUrl: "https://github.com/mujakayadan/antarctica-mu-hypothesis",
-      bibtex: `@article{kayadan2026antarctica,
-  author = {Kayadan, Muja},
-  title = {${antarcticaMuEn.title}},
-  year = {2026},
-  url = {https://blog.mujakayadan.com/papers/antarctica-mu-hypothesis}
-}`,
-      citations: antarcticaMuEn.citations,
-      defaultLang: "en",
-      variants: {
-        en: {
-          lang: "en",
-          label: "English",
-          title: antarcticaMuEn.title,
-          abstract: antarcticaMuEn.abstract,
-          markdown: antarcticaMuEn.markdown,
-          headings: antarcticaMuEn.headings,
-          readingTimeMinutes: antarcticaMuEn.readingTimeMinutes,
-          ...(antarcticaMuEn.pdfUrl ? { pdfUrl: antarcticaMuEn.pdfUrl } : {}),
-        },
-      },
-    },
-    {
-      slug: "foliation-light-5d-sfed",
-      kind: "paper",
-      date: "2026-12",
-      authors: ["Muja Kayadan"],
-      tags: [
-        "Theoretical Physics",
-        "Kaluza-Klein",
-        "Foliation",
-        "Quantum Optics",
-        "Extra Dimensions",
-      ],
-      repoUrl: "https://github.com/mujakayadan/foliation-light-unification",
-      bibtex: `@article{kayadan2026foliation5d,
-  author = {Kayadan, Muja},
-  title = {${foliationPaper1En.title}},
-  year = {2026},
-  url = {https://blog.mujakayadan.com/papers/foliation-light-5d-sfed}
-}`,
-      citations: foliationPaper1En.citations,
-      defaultLang: "en",
-      variants: {
-        en: {
-          lang: "en",
-          label: "English",
-          title: foliationPaper1En.title,
-          abstract: foliationPaper1En.abstract,
-          markdown: foliationPaper1En.markdown,
-          headings: foliationPaper1En.headings,
-          readingTimeMinutes: foliationPaper1En.readingTimeMinutes,
-          ...(foliationPaper1En.pdfUrl ? { pdfUrl: foliationPaper1En.pdfUrl } : {}),
-        },
-      },
-    },
-    {
-      slug: "foliation-unification-11d",
-      kind: "paper",
-      date: "2026-12",
-      authors: ["Muja Kayadan"],
-      tags: [
-        "Theoretical Physics",
-        "Horava-Lifshitz",
-        "Orbifold",
-        "Shapiro Delay",
-        "Scientific ML",
-      ],
-      repoUrl: "https://github.com/mujakayadan/foliation-light-unification",
-      bibtex: `@article{kayadan2026foliation11d,
-  author = {Kayadan, Muja},
-  title = {${foliationPaper2En.title}},
-  year = {2026},
-  url = {https://blog.mujakayadan.com/papers/foliation-unification-11d}
-}`,
-      citations: foliationPaper2En.citations,
-      defaultLang: "en",
-      variants: {
-        en: {
-          lang: "en",
-          label: "English",
-          title: foliationPaper2En.title,
-          abstract: foliationPaper2En.abstract,
-          markdown: foliationPaper2En.markdown,
-          headings: foliationPaper2En.headings,
-          readingTimeMinutes: foliationPaper2En.readingTimeMinutes,
-          ...(foliationPaper2En.pdfUrl ? { pdfUrl: foliationPaper2En.pdfUrl } : {}),
-        },
-      },
-    },
+    ...monorepoPapers,
     {
       slug: "egg-sexing-shape-index",
       kind: "paper",
