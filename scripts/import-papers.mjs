@@ -317,7 +317,11 @@ function renderAstNode(node, ctx) {
       if (name === "newline") return " ";
       if (name === "textasciicircum") return "^";
       if (name === "textasciitilde") return "~";
-      if (name === "textbf") return `**${renderAstNodes(args[0]?.children ?? [], ctx)}**`;
+      if (name === "textbf") {
+        const inner = renderAstNodes(args[0]?.children ?? [], ctx);
+        if (inner === "*Index Terms—*") return "**Index Terms:** ";
+        return `**${inner}**`;
+      }
       if (name === "emph" || name === "textit") {
         return `*${renderAstNodes(args[0]?.children ?? [], ctx)}*`;
       }
