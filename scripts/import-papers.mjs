@@ -16,6 +16,9 @@ const WILDLIFE_PAPER_DIR =
   path.resolve(repoRoot, "..", "..", "fairfield-wildlife-v2", "paper");
 const RF_PAPER_DIR =
   process.env.RF_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "rf-energy-harvesting", "paper");
+const ANTARCTICA_MU_PAPER_DIR =
+  process.env.ANTARCTICA_MU_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "..", "antarctica-mu-hypothesis");
 const FOLIATION_PAPER1_DIR =
   process.env.FOLIATION_PAPER1_DIR ??
   path.resolve(repoRoot, "..", "foliation-light-unification", "papers", "paper1");
@@ -287,14 +290,103 @@ function convertInlineLatex(text, { preserveMath = true } = {}) {
   return work;
 }
 
-function convertTabularToMarkdown(tabularBody) {
-  const cleaned = tabularBody
-    .replace(/\\toprule/g, "")
-    .replace(/\\midrule/g, "")
-    .replace(/\\bottomrule/g, "")
-    .replace(/\\cmidrule(?:\([^)]*\))?\{[^}]*\}/g, "")
-    .replace(/\\hline/g, "")
-    .replace(/\\multicolumn\{[^}]*\}\{[^}]*\}\{([^}]*)\}/g, "$1");
+function replaceMulticolumn(tex) {
+  let out = "";
+  let idx = 0;
+  const token = "\\multicolumn";
+
+  while (idx < tex.length) {
+    const pos = tex.indexOf(token, idx);
+    if (pos === -1) {
+      out += tex.slice(idx);
+      break;
+    }
+    out += tex.slice(idx, pos);
+
+    let cursor = pos + token.length;
+    const readBraceArg = () => {
+      while (cursor < tex.length && /\s/.test(tex[cursor])) cursor++;
+      if (tex[cursor] !== "{") return null;
+      const end = findMatchingBrace(tex, cursor);
+      if (end === -1) return null;
+      const val = tex.slice(cursor + 1, end);
+      cursor = end + 1;
+      return val;
+    };
+
+    const spanRaw = readBraceArg();
+    const alignRaw = readBraceArg();
+    const content = readBraceArg();
+    if (spanRaw === null || alignRaw === null || content === null) {
+      out += token;
+      idx = pos + token.length;
+      continue;
+    }
+
+    const span = Number.parseInt(spanRaw.trim(), 10);
+    const extraCols = Number.isFinite(span) && span > 1 ? " & ".repeat(span - 1) : "";
+    out += `${content}${extraCols}`;
+    idx = cursor;
+  }
+
+  return out;
+}
+
+export function extractTabularBody(tblBody) {
+  const beginRe = /\\begin\{(tabularx|tabular\*|tabular)\}/g;
+  const match = beginRe.exec(tblBody);
+  if (!match) return null;
+
+  const envName = match[1];
+  let idx = match.index + match[0].length;
+
+  const skipWhitespace = () => {
+    while (idx < tblBody.length && /\s/.test(tblBody[idx])) idx++;
+  };
+
+  const skipOptionalBracket = () => {
+    skipWhitespace();
+    if (tblBody[idx] === "[") {
+      const optEnd = tblBody.indexOf("]", idx);
+      if (optEnd !== -1) idx = optEnd + 1;
+    }
+  };
+
+  skipOptionalBracket();
+
+  if (envName === "tabularx" || envName === "tabular*") {
+    skipWhitespace();
+    if (tblBody[idx] === "{") {
+      const widthEnd = findMatchingBrace(tblBody, idx);
+      if (widthEnd === -1) return null;
+      idx = widthEnd + 1;
+    }
+    skipOptionalBracket();
+  }
+
+  skipWhitespace();
+  if (tblBody[idx] === "{") {
+    const specEnd = findMatchingBrace(tblBody, idx);
+    if (specEnd === -1) return null;
+    idx = specEnd + 1;
+  }
+
+  const endTag = `\\end{${envName}}`;
+  const endIdx = tblBody.indexOf(endTag, idx);
+  if (endIdx === -1) return null;
+
+  return tblBody.slice(idx, endIdx);
+}
+
+export function convertTabularToMarkdown(tabularBody) {
+  const cleaned = replaceMulticolumn(
+    tabularBody
+      .replace(/\\toprule/g, "")
+      .replace(/\\midrule/g, "")
+      .replace(/\\bottomrule/g, "")
+      .replace(/\\cmidrule(?:\([^)]*\))?\{[^}]*\}/g, "")
+      .replace(/\\hline/g, ""),
+  );
 
   const rawRows = cleaned
     .split(/\\\\(?:\[[^\]]*\])?/)
@@ -475,9 +567,9 @@ function convertLatexDocument({
       const captionRaw = extractCommandArg(tblBody, /\\caption\{/) ?? "";
       const caption = convertInlineLatex(captionRaw).replace(/\s+/g, " ").trim();
 
-      const tabularMatch = tblBody.match(/\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}/);
-      if (!tabularMatch) return "";
-      const mdTable = convertTabularToMarkdown(tabularMatch[1]);
+      const tabularBody = extractTabularBody(tblBody);
+      if (!tabularBody) return "";
+      const mdTable = convertTabularToMarkdown(tabularBody);
       return `\n*Table ${tableCounter}: ${caption}*\n\n${mdTable}\n`;
     },
   );
@@ -665,6 +757,17 @@ function main() {
     },
   });
 
+  const antarcticaMuEn = convertLatexDocument({
+    texPath: path.join(ANTARCTICA_MU_PAPER_DIR, "main.tex"),
+    baseDir: ANTARCTICA_MU_PAPER_DIR,
+    bibPath: path.join(ANTARCTICA_MU_PAPER_DIR, "refs.bib"),
+    slug: "antarctica-mu-hypothesis",
+    figureSourceDir: path.join(ANTARCTICA_MU_PAPER_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "antarctica-mu-hypothesis"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: { fallbackTitle: "Antarctica as the Hypothetical Lost Continent of Mu" },
+  });
+
   const foliationPaper1En = convertLatexDocument({
     texPath: path.join(FOLIATION_PAPER1_DIR, "main.tex"),
     baseDir: FOLIATION_PAPER1_DIR,
@@ -819,6 +922,40 @@ function main() {
       },
     },
     {
+      slug: "antarctica-mu-hypothesis",
+      kind: "paper",
+      date: "2026-12",
+      authors: ["Muja Kayadan"],
+      tags: [
+        "Paleoclimatology",
+        "Antarctica",
+        "Human Origins",
+        "Geophysics",
+        "Exploratory Hypothesis",
+      ],
+      repoUrl: "https://github.com/mujakayadan/antarctica-mu-hypothesis",
+      bibtex: `@article{kayadan2026antarctica,
+  author = {Kayadan, Muja},
+  title = {${antarcticaMuEn.title}},
+  year = {2026},
+  url = {https://blog.mujakayadan.com/papers/antarctica-mu-hypothesis}
+}`,
+      citations: antarcticaMuEn.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: antarcticaMuEn.title,
+          abstract: antarcticaMuEn.abstract,
+          markdown: antarcticaMuEn.markdown,
+          headings: antarcticaMuEn.headings,
+          readingTimeMinutes: antarcticaMuEn.readingTimeMinutes,
+          ...(antarcticaMuEn.pdfUrl ? { pdfUrl: antarcticaMuEn.pdfUrl } : {}),
+        },
+      },
+    },
+    {
       slug: "foliation-light-5d-sfed",
       kind: "paper",
       date: "2026-12",
@@ -899,4 +1036,6 @@ export const importedPapers: PublicationEntry[] = ${JSON.stringify(importedPaper
   );
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
