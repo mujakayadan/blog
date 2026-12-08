@@ -284,14 +284,103 @@ function convertInlineLatex(text, { preserveMath = true } = {}) {
   return work;
 }
 
-function convertTabularToMarkdown(tabularBody) {
-  const cleaned = tabularBody
-    .replace(/\\toprule/g, "")
-    .replace(/\\midrule/g, "")
-    .replace(/\\bottomrule/g, "")
-    .replace(/\\cmidrule(?:\([^)]*\))?\{[^}]*\}/g, "")
-    .replace(/\\hline/g, "")
-    .replace(/\\multicolumn\{[^}]*\}\{[^}]*\}\{([^}]*)\}/g, "$1");
+function replaceMulticolumn(tex) {
+  let out = "";
+  let idx = 0;
+  const token = "\\multicolumn";
+
+  while (idx < tex.length) {
+    const pos = tex.indexOf(token, idx);
+    if (pos === -1) {
+      out += tex.slice(idx);
+      break;
+    }
+    out += tex.slice(idx, pos);
+
+    let cursor = pos + token.length;
+    const readBraceArg = () => {
+      while (cursor < tex.length && /\s/.test(tex[cursor])) cursor++;
+      if (tex[cursor] !== "{") return null;
+      const end = findMatchingBrace(tex, cursor);
+      if (end === -1) return null;
+      const val = tex.slice(cursor + 1, end);
+      cursor = end + 1;
+      return val;
+    };
+
+    const spanRaw = readBraceArg();
+    const alignRaw = readBraceArg();
+    const content = readBraceArg();
+    if (spanRaw === null || alignRaw === null || content === null) {
+      out += token;
+      idx = pos + token.length;
+      continue;
+    }
+
+    const span = Number.parseInt(spanRaw.trim(), 10);
+    const extraCols = Number.isFinite(span) && span > 1 ? " & ".repeat(span - 1) : "";
+    out += `${content}${extraCols}`;
+    idx = cursor;
+  }
+
+  return out;
+}
+
+export function extractTabularBody(tblBody) {
+  const beginRe = /\\begin\{(tabularx|tabular\*|tabular)\}/g;
+  const match = beginRe.exec(tblBody);
+  if (!match) return null;
+
+  const envName = match[1];
+  let idx = match.index + match[0].length;
+
+  const skipWhitespace = () => {
+    while (idx < tblBody.length && /\s/.test(tblBody[idx])) idx++;
+  };
+
+  const skipOptionalBracket = () => {
+    skipWhitespace();
+    if (tblBody[idx] === "[") {
+      const optEnd = tblBody.indexOf("]", idx);
+      if (optEnd !== -1) idx = optEnd + 1;
+    }
+  };
+
+  skipOptionalBracket();
+
+  if (envName === "tabularx" || envName === "tabular*") {
+    skipWhitespace();
+    if (tblBody[idx] === "{") {
+      const widthEnd = findMatchingBrace(tblBody, idx);
+      if (widthEnd === -1) return null;
+      idx = widthEnd + 1;
+    }
+    skipOptionalBracket();
+  }
+
+  skipWhitespace();
+  if (tblBody[idx] === "{") {
+    const specEnd = findMatchingBrace(tblBody, idx);
+    if (specEnd === -1) return null;
+    idx = specEnd + 1;
+  }
+
+  const endTag = `\\end{${envName}}`;
+  const endIdx = tblBody.indexOf(endTag, idx);
+  if (endIdx === -1) return null;
+
+  return tblBody.slice(idx, endIdx);
+}
+
+export function convertTabularToMarkdown(tabularBody) {
+  const cleaned = replaceMulticolumn(
+    tabularBody
+      .replace(/\\toprule/g, "")
+      .replace(/\\midrule/g, "")
+      .replace(/\\bottomrule/g, "")
+      .replace(/\\cmidrule(?:\([^)]*\))?\{[^}]*\}/g, "")
+      .replace(/\\hline/g, ""),
+  );
 
   const rawRows = cleaned
     .split(/\\\\(?:\[[^\]]*\])?/)
@@ -472,9 +561,9 @@ function convertLatexDocument({
       const captionRaw = extractCommandArg(tblBody, /\\caption\{/) ?? "";
       const caption = convertInlineLatex(captionRaw).replace(/\s+/g, " ").trim();
 
-      const tabularMatch = tblBody.match(/\\begin\{tabular\}\{[^}]*\}([\s\S]*?)\\end\{tabular\}/);
-      if (!tabularMatch) return "";
-      const mdTable = convertTabularToMarkdown(tabularMatch[1]);
+      const tabularBody = extractTabularBody(tblBody);
+      if (!tabularBody) return "";
+      const mdTable = convertTabularToMarkdown(tabularBody);
       return `\n*Table ${tableCounter}: ${caption}*\n\n${mdTable}\n`;
     },
   );
@@ -845,4 +934,6 @@ export const importedPapers: PublicationEntry[] = ${JSON.stringify(importedPaper
   );
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
