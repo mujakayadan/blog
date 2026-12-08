@@ -415,6 +415,7 @@ export function convertTabularToMarkdown(tabularBody) {
       .replace(/\\midrule/g, "")
       .replace(/\\bottomrule/g, "")
       .replace(/\\cmidrule(?:\([^)]*\))?\{[^}]*\}/g, "")
+      .replace(/\\cline\{[^}]*\}/g, "")
       .replace(/\\hline/g, ""),
   );
 
