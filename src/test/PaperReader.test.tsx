@@ -205,4 +205,61 @@ describe("PaperReader", () => {
       paper.variants.en?.pdfUrl,
     );
   });
+
+  it("renders left publications index, active highlight, mobile Index toggle, and prev/next navigation", () => {
+    const target = importedPapers[1];
+    const prev = importedPapers[0];
+    const next = importedPapers[2];
+    expect(target).toBeDefined();
+    expect(prev).toBeDefined();
+    expect(next).toBeDefined();
+    if (!target || !prev || !next) return;
+
+    render(
+      <MemoryRouter initialEntries={[`/papers/${target.slug}`]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const aside = screen.getByLabelText("Publications index");
+    expect(aside).toBeInTheDocument();
+    expect(aside).toHaveTextContent("Publications");
+    expect(aside).toHaveTextContent("Papers");
+    expect(aside).toHaveTextContent("Engineering");
+
+    const activeLink = aside.querySelector('a[aria-current="page"]');
+    expect(activeLink).not.toBeNull();
+    expect(activeLink).toHaveAttribute("href", `/papers/${target.slug}`);
+    expect(activeLink?.className).toContain("text-[#1D4ED8]");
+    expect(activeLink?.className).toContain("border-[#1D4ED8]");
+
+    const inactiveLink = aside.querySelector(`a[href="/papers/${prev.slug}"]`);
+    expect(inactiveLink).not.toBeNull();
+    expect(inactiveLink).not.toHaveAttribute("aria-current");
+    expect(inactiveLink?.className).toContain("border-transparent");
+
+    const indexButton = screen.getByRole("button", { name: "Index" });
+    expect(indexButton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Mobile publications index")).not.toBeInTheDocument();
+
+    fireEvent.click(indexButton);
+    expect(indexButton).toHaveAttribute("aria-expanded", "true");
+    const mobileNav = screen.getByLabelText("Mobile publications index");
+    expect(mobileNav).toBeInTheDocument();
+    expect(mobileNav.querySelector(`a[href="/papers/${target.slug}"]`)).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    fireEvent.click(indexButton);
+    expect(indexButton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Mobile publications index")).not.toBeInTheDocument();
+
+    const pubNav = screen.getByLabelText("Publication navigation");
+    expect(pubNav).toBeInTheDocument();
+    const prevLink = pubNav.querySelector(`a[href="/papers/${prev.slug}"]`);
+    const nextLink = pubNav.querySelector(`a[href="/papers/${next.slug}"]`);
+    expect(prevLink).toHaveTextContent("← Previous");
+    expect(nextLink).toHaveTextContent("Next →");
+  });
 });

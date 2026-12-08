@@ -169,7 +169,7 @@ const DetailRoute = ({ kind }: { kind: "paper" | "engineering" }) => {
     return <Navigate to="/" replace />;
   }
 
-  return <PaperReader entry={entry} />;
+  return <PaperReader key={entry.slug} entry={entry} publications={allPublications} />;
 };
 
 export function AppContent() {

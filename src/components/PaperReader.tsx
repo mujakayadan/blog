@@ -8,7 +8,20 @@ import type { PaperLanguageVariant, PublicationEntry, TocHeading } from "../type
 
 interface PaperReaderProps {
   entry: PublicationEntry;
+  publications?: PublicationEntry[];
 }
+
+const getDetailPath = (item: PublicationEntry): string =>
+  item.kind === "paper" ? `/papers/${item.slug}` : `/posts/${item.slug}`;
+
+const getEntryTitle = (item: PublicationEntry, preferredLang: "en" | "tr"): string => {
+  const variant =
+    item.variants[preferredLang] ??
+    item.variants[item.defaultLang] ??
+    item.variants.en ??
+    item.variants.tr;
+  return variant?.title ?? item.slug;
+};
 
 interface LightboxImage {
   src: string;
@@ -41,16 +54,18 @@ const resolveHeadingId = (text: string, headings: TocHeading[]): string => {
   return match ? match.id : fallbackSlug(text);
 };
 
-export const PaperReader = ({ entry }: PaperReaderProps) => {
+export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
   const [selectedLang, setSelectedLang] = useState<"en" | "tr">(entry.defaultLang);
   const [copiedBibtex, setCopiedBibtex] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeHeadingId, setActiveHeadingId] = useState<string>("");
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null);
+  const [mobileIndexOpen, setMobileIndexOpen] = useState(false);
 
   useEffect(() => {
     setSelectedLang(entry.defaultLang);
     setCopiedBibtex(false);
+    setMobileIndexOpen(false);
     window.scrollTo(0, 0);
   }, [entry.defaultLang]);
 
@@ -122,9 +137,64 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
     }
   };
 
+  const publicationGroups = useMemo(() => {
+    const papers = publications.filter((item) => item.kind === "paper");
+    const engineering = publications.filter((item) => item.kind === "engineering");
+    return [
+      { label: "Papers", items: papers },
+      { label: "Engineering", items: engineering },
+    ].filter((group) => group.items.length > 0);
+  }, [publications]);
+
+  const { prevEntry, nextEntry } = useMemo(() => {
+    const idx = publications.findIndex((item) => item.slug === entry.slug);
+    return {
+      prevEntry: idx > 0 ? publications[idx - 1] : undefined,
+      nextEntry: idx >= 0 && idx < publications.length - 1 ? publications[idx + 1] : undefined,
+    };
+  }, [publications, entry.slug]);
+
   if (!variant) {
     return null;
   }
+
+  const renderPublicationGroups = (onNavigate?: () => void) => (
+    <div className="space-y-5">
+      {publicationGroups.map((group) => (
+        <div key={group.label}>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C58] mb-2">
+            {group.label}
+          </p>
+          <ul className="space-y-2.5 list-none pl-0 m-0">
+            {group.items.map((item) => {
+              const isActive = item.slug === entry.slug;
+              return (
+                <li key={item.slug}>
+                  <Link
+                    to={getDetailPath(item)}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={onNavigate}
+                    className={`block transition-colors ${
+                      isActive
+                        ? "text-[#1D4ED8] font-semibold border-l-2 border-[#1D4ED8] pl-2.5"
+                        : "text-[#5C5C58] hover:text-[#141413] border-l-2 border-transparent pl-2.5"
+                    }`}
+                  >
+                    <span className="block text-[13px] leading-snug line-clamp-2">
+                      {getEntryTitle(item, selectedLang)}
+                    </span>
+                    <span className="block text-[11px] text-[#5C5C58] mt-0.5 font-normal">
+                      {item.date}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <div className="relative">
@@ -138,17 +208,59 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
         />
       </div>
 
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
         <div className="mb-8">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#5C5C58] hover:text-[#141413] transition-colors"
-          >
-            ← All Publications
-          </Link>
+          <div className="flex items-center justify-between gap-4">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#5C5C58] hover:text-[#141413] transition-colors"
+            >
+              ← All Publications
+            </Link>
+
+            {publicationGroups.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={mobileIndexOpen}
+                onClick={() => setMobileIndexOpen((open) => !open)}
+                className="xl:hidden px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E5E3DC] bg-white text-[#141413] hover:border-[#141413] transition-colors cursor-pointer"
+              >
+                Index
+              </button>
+            )}
+          </div>
+
+          {mobileIndexOpen && publicationGroups.length > 0 && (
+            <nav
+              aria-label="Mobile publications index"
+              className="xl:hidden mt-4 p-4 rounded-xl border border-[#E5E3DC] bg-white"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5C58] mb-3">
+                Publications
+              </p>
+              {renderPublicationGroups(() => setMobileIndexOpen(false))}
+            </nav>
+          )}
         </div>
 
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-8 items-start">
+        <div
+          className={
+            publicationGroups.length > 0
+              ? "lg:grid lg:grid-cols-[minmax(0,1fr)_230px] xl:grid-cols-[220px_minmax(0,1fr)_230px] lg:gap-8 items-start"
+              : "lg:grid lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-8 items-start"
+          }
+        >
+          {publicationGroups.length > 0 && (
+            <aside
+              aria-label="Publications index"
+              className="hidden xl:block sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-3"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5C58] mb-3">
+                Publications
+              </p>
+              <nav aria-label="Publications">{renderPublicationGroups()}</nav>
+            </aside>
+          )}
           <article className="min-w-0">
             <header className="pb-8 border-b border-[#E5E3DC]">
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium uppercase tracking-wider text-[#5C5C58] mb-4">
@@ -364,6 +476,43 @@ export const PaperReader = ({ entry }: PaperReaderProps) => {
                   ))}
                 </ol>
               </section>
+            )}
+
+            {(prevEntry || nextEntry) && (
+              <nav
+                aria-label="Publication navigation"
+                className="border-t border-[#E5E3DC] pt-6 mt-12 grid sm:grid-cols-2 gap-4"
+              >
+                {prevEntry ? (
+                  <Link
+                    to={getDetailPath(prevEntry)}
+                    className="group block rounded-xl border border-[#E5E3DC] bg-white p-4 hover:border-[#141413]/40 transition-colors"
+                  >
+                    <span className="block text-xs font-medium uppercase tracking-wider text-[#5C5C58]">
+                      ← Previous
+                    </span>
+                    <span className="mt-1 block font-serif text-base font-semibold text-[#141413] group-hover:text-[#1D4ED8] transition-colors line-clamp-2">
+                      {getEntryTitle(prevEntry, selectedLang)}
+                    </span>
+                  </Link>
+                ) : (
+                  <div className="hidden sm:block" />
+                )}
+
+                {nextEntry && (
+                  <Link
+                    to={getDetailPath(nextEntry)}
+                    className="group block rounded-xl border border-[#E5E3DC] bg-white p-4 sm:text-right hover:border-[#141413]/40 transition-colors"
+                  >
+                    <span className="block text-xs font-medium uppercase tracking-wider text-[#5C5C58]">
+                      Next →
+                    </span>
+                    <span className="mt-1 block font-serif text-base font-semibold text-[#141413] group-hover:text-[#1D4ED8] transition-colors line-clamp-2">
+                      {getEntryTitle(nextEntry, selectedLang)}
+                    </span>
+                  </Link>
+                )}
+              </nav>
             )}
           </article>
 
