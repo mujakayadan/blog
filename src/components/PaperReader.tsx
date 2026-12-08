@@ -159,19 +159,21 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
   }
 
   const renderPublicationGroups = (onNavigate?: () => void) => (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {publicationGroups.map((group) => (
         <div key={group.label}>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C58] mb-2">
             {group.label}
           </p>
-          <ul className="space-y-2.5 list-none pl-0 m-0">
+          <ul className="space-y-1.5 list-none pl-0 m-0">
             {group.items.map((item) => {
               const isActive = item.slug === entry.slug;
+              const itemTitle = getEntryTitle(item, selectedLang);
               return (
                 <li key={item.slug}>
                   <Link
                     to={getDetailPath(item)}
+                    title={itemTitle}
                     aria-current={isActive ? "page" : undefined}
                     onClick={onNavigate}
                     className={`block transition-colors ${
@@ -180,9 +182,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                         : "text-[#5C5C58] hover:text-[#141413] border-l-2 border-transparent pl-2.5"
                     }`}
                   >
-                    <span className="block text-[13px] leading-snug line-clamp-2">
-                      {getEntryTitle(item, selectedLang)}
-                    </span>
+                    <span className="block text-[13px] leading-snug line-clamp-2">{itemTitle}</span>
                     <span className="block text-[11px] text-[#5C5C58] mt-0.5 font-normal">
                       {item.date}
                     </span>
@@ -208,7 +208,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
         />
       </div>
 
-      <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20">
+      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 xl:px-8 pt-8 pb-20">
         <div className="mb-8">
           <div className="flex items-center justify-between gap-4">
             <Link
@@ -246,7 +246,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
         <div
           className={
             publicationGroups.length > 0
-              ? "lg:grid lg:grid-cols-[minmax(0,1fr)_230px] xl:grid-cols-[220px_minmax(0,1fr)_230px] lg:gap-8 items-start"
+              ? "lg:grid lg:grid-cols-[minmax(0,1fr)_230px] xl:grid-cols-[260px_minmax(0,1fr)_230px] lg:gap-8 items-start"
               : "lg:grid lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-8 items-start"
           }
         >
