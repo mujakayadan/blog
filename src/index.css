@@ -42,13 +42,6 @@ body {
   color: var(--color-ink);
 }
 
-.editorial-prose > p,
-.editorial-prose > ul,
-.editorial-prose > ol,
-.editorial-prose > blockquote {
-  max-width: 78ch;
-}
-
 .editorial-prose h1,
 .editorial-prose h2,
 .editorial-prose h3,
