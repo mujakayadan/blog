@@ -48,6 +48,11 @@ jobs:
           repository: mujakayadan/foliation-light-unification
           path: foliation-light-unification
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/egg-sexing
+          path: egg-sexing
+
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
@@ -73,6 +78,8 @@ jobs:
           ANTARCTICA_MU_PAPER_DIR: ${{ github.workspace }}/antarctica-mu-hypothesis
           FOLIATION_PAPER1_DIR: ${{ github.workspace }}/foliation-light-unification/papers/paper1
           FOLIATION_PAPER2_DIR: ${{ github.workspace }}/foliation-light-unification/papers/paper2
+          EGG_SEXING_PAPER1_DIR: ${{ github.workspace }}/egg-sexing/papers/paper1
+          EGG_SEXING_PAPER2_DIR: ${{ github.workspace }}/egg-sexing/papers/paper2
         run: pnpm --dir blog run import:papers && pnpm --dir blog run format
 
       - name: Run check

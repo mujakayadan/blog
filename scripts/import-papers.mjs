@@ -26,6 +26,12 @@ const FOLIATION_PAPER1_DIR =
 const FOLIATION_PAPER2_DIR =
   process.env.FOLIATION_PAPER2_DIR ??
   path.resolve(repoRoot, "..", "foliation-light-unification", "papers", "paper2");
+const EGG_SEXING_PAPER1_DIR =
+  process.env.EGG_SEXING_PAPER1_DIR ??
+  path.resolve(repoRoot, "..", "..", "egg-sexing", "papers", "paper1");
+const EGG_SEXING_PAPER2_DIR =
+  process.env.EGG_SEXING_PAPER2_DIR ??
+  path.resolve(repoRoot, "..", "..", "egg-sexing", "papers", "paper2");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -988,6 +994,33 @@ function main() {
     },
   });
 
+  const eggSexingPaper1En = convertLatexDocument({
+    texPath: path.join(EGG_SEXING_PAPER1_DIR, "main.tex"),
+    baseDir: EGG_SEXING_PAPER1_DIR,
+    bibPath: path.join(EGG_SEXING_PAPER1_DIR, "refs.bib"),
+    slug: "egg-sexing-shape-index",
+    figureSourceDir: path.join(EGG_SEXING_PAPER1_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "egg-sexing-shape-index"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle: "High Accuracy Gender Determination Using the Egg Shape Index",
+    },
+  });
+
+  const eggSexingPaper2En = convertLatexDocument({
+    texPath: path.join(EGG_SEXING_PAPER2_DIR, "main.tex"),
+    baseDir: EGG_SEXING_PAPER2_DIR,
+    bibPath: path.join(EGG_SEXING_PAPER2_DIR, "refs.bib"),
+    slug: "egg-sexing-cnn-sorter",
+    figureSourceDir: path.join(EGG_SEXING_PAPER2_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "egg-sexing-cnn-sorter"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle:
+        "Comparative Pre-Incubation Chick Sex Classification Using Egg Morphology, Transfer Learning, and Automated Mechanical Sorting",
+    },
+  });
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -1212,6 +1245,78 @@ function main() {
           headings: foliationPaper2En.headings,
           readingTimeMinutes: foliationPaper2En.readingTimeMinutes,
           ...(foliationPaper2En.pdfUrl ? { pdfUrl: foliationPaper2En.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "egg-sexing-shape-index",
+      kind: "paper",
+      date: "2023",
+      authors: ["Muja Kayadan", "Yunus Uzun"],
+      tags: [
+        "Agricultural AI",
+        "Egg Shape Index",
+        "RUSBoosted Trees",
+        "Image Processing",
+        "Precision Poultry",
+      ],
+      repoUrl: "https://github.com/mujakayadan/egg-sexing",
+      bibtex: `@article{kayadan2023eggsexing,
+  author = {Kayadan, Muja and Uzun, Yunus},
+  title = {${eggSexingPaper1En.title}},
+  journal = {Scientific Reports},
+  year = {2023},
+  volume = {13},
+  pages = {504},
+  doi = {10.1038/s41598-023-27772-4},
+  url = {https://blog.mujakayadan.com/papers/egg-sexing-shape-index}
+}`,
+      citations: eggSexingPaper1En.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: eggSexingPaper1En.title,
+          abstract: eggSexingPaper1En.abstract,
+          markdown: eggSexingPaper1En.markdown,
+          headings: eggSexingPaper1En.headings,
+          readingTimeMinutes: eggSexingPaper1En.readingTimeMinutes,
+          ...(eggSexingPaper1En.pdfUrl ? { pdfUrl: eggSexingPaper1En.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "egg-sexing-cnn-sorter",
+      kind: "paper",
+      date: "2023",
+      authors: ["Muja Kayadan"],
+      tags: [
+        "Computer Vision",
+        "Transfer Learning",
+        "Inception-v3",
+        "Embedded Systems",
+        "Precision Poultry",
+      ],
+      repoUrl: "https://github.com/mujakayadan/egg-sexing",
+      bibtex: `@article{kayadan2023eggsorter,
+  author = {Kayadan, Muja},
+  title = {${eggSexingPaper2En.title}},
+  year = {2023},
+  url = {https://blog.mujakayadan.com/papers/egg-sexing-cnn-sorter}
+}`,
+      citations: eggSexingPaper2En.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: eggSexingPaper2En.title,
+          abstract: eggSexingPaper2En.abstract,
+          markdown: eggSexingPaper2En.markdown,
+          headings: eggSexingPaper2En.headings,
+          readingTimeMinutes: eggSexingPaper2En.readingTimeMinutes,
+          ...(eggSexingPaper2En.pdfUrl ? { pdfUrl: eggSexingPaper2En.pdfUrl } : {}),
         },
       },
     },
