@@ -655,11 +655,11 @@ export function convertLatexDocument({
   );
   body = body.replace(/\\end\{(?:theorem|proposition|lemma|corollary|definition|remark)\}/g, "\n");
   body = body
-    .replace(/\\begin\{proof\}(?:\[([^\]]*)\])?/g, (_m, optTitle) => {
+    .replace(/\\begin\{proof\}(?:\[([^\]]*)\])?\s*/g, (_m, optTitle) => {
       const label = optTitle ? convertInlineLatex(optTitle).trim() : "Proof";
       return `\n*${label}.* `;
     })
-    .replace(/\\end\{proof\}/g, " $\\square$\n");
+    .replace(/\s*\\end\{proof\}/g, " $\\square$\n");
 
   // Lists
   body = body.replace(/\\begin\{itemize\}([\s\S]*?)\\end\{itemize\}/g, (_m, b) => {
