@@ -27,6 +27,9 @@ const EGG_SEXING_PAPER2_DIR =
 const TOKU_PAPER_DIR =
   process.env.TOKU_PAPER_DIR ??
   path.resolve(repoRoot, "..", "..", "llm-token-economy", "paper");
+const CINEMA_NARRATIVE_PAPER_DIR =
+  process.env.CINEMA_NARRATIVE_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "..", "cinema-narrative-gnn", "paper");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -1091,6 +1094,20 @@ function main() {
     },
   });
 
+  const cinemaNarrativeEn = convertLatexDocument({
+    texPath: path.join(CINEMA_NARRATIVE_PAPER_DIR, "main.tex"),
+    baseDir: CINEMA_NARRATIVE_PAPER_DIR,
+    bibPath: path.join(CINEMA_NARRATIVE_PAPER_DIR, "refs.bib"),
+    slug: "cinema-narrative-gnn",
+    figureSourceDir: path.join(CINEMA_NARRATIVE_PAPER_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "cinema-narrative-gnn"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle:
+        "NarrativeGraph: Temporal Attributed Character-Relationship Graph Neural Networks for Cinema Modeling and Long-Form Video Conditioning",
+    },
+  });
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -1332,6 +1349,44 @@ function main() {
           headings: tokuEn.headings,
           readingTimeMinutes: tokuEn.readingTimeMinutes,
           ...(tokuEn.pdfUrl ? { pdfUrl: tokuEn.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "cinema-narrative-gnn",
+      kind: "paper",
+      date: "2026-12",
+      ...(getGitUpdatedAt(CINEMA_NARRATIVE_PAPER_DIR)
+        ? { updatedAt: getGitUpdatedAt(CINEMA_NARRATIVE_PAPER_DIR) }
+        : {}),
+      revision: "v0.1.0-draft",
+      authors: ["Muja Kayadan"],
+      tags: [
+        "Graph Neural Networks",
+        "Temporal Graphs",
+        "Computational Narrative",
+        "Video Conditioning",
+      ],
+      repoUrl: "https://github.com/mujakayadan/cinema-narrative-gnn",
+      bibtex: `@article{kayadan2026narrativegraph,
+  author = {Kayadan, Muja},
+  title = {${cinemaNarrativeEn.title}},
+  year = {2026},
+  note = {Revision v0.1.0-draft},
+  url = {https://blog.mujakayadan.com/papers/cinema-narrative-gnn}
+}`,
+      citations: cinemaNarrativeEn.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: cinemaNarrativeEn.title,
+          abstract: cinemaNarrativeEn.abstract,
+          markdown: cinemaNarrativeEn.markdown,
+          headings: cinemaNarrativeEn.headings,
+          readingTimeMinutes: cinemaNarrativeEn.readingTimeMinutes,
+          ...(cinemaNarrativeEn.pdfUrl ? { pdfUrl: cinemaNarrativeEn.pdfUrl } : {}),
         },
       },
     },

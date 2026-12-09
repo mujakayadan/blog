@@ -38,6 +38,11 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: mujakayadan/cinema-narrative-gnn
+          path: cinema-narrative-gnn
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           repository: mujakayadan/rf-energy-harvesting
           path: rf-energy-harvesting
           fetch-depth: 0
@@ -80,6 +85,7 @@ jobs:
           MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
           GENOFORMER_PAPER_DIR: ${{ github.workspace }}/genoformer/paper
           WILDLIFE_PAPER_DIR: ${{ github.workspace }}/fairfield-wildlife/paper
+          CINEMA_NARRATIVE_PAPER_DIR: ${{ github.workspace }}/cinema-narrative-gnn/paper
           RF_PAPER_DIR: ${{ github.workspace }}/rf-energy-harvesting/paper
           PAPERS_DIR: ${{ github.workspace }}/papers/papers
           EGG_SEXING_PAPER1_DIR: ${{ github.workspace }}/egg-sexing/papers/paper1
