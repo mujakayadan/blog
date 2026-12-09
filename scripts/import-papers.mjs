@@ -355,6 +355,12 @@ function renderAstNode(node, ctx) {
         const hashes = name === "section" ? "##" : name === "subsection" ? "###" : "####";
         return `\n${hashes} ${headingText}\n`;
       }
+      if (name === "paragraph" || name === "subparagraph") {
+        const headingText = renderAstNodes(args[0]?.children ?? [], ctx)
+          .replace(/\s+/g, " ")
+          .trim();
+        return `\n\n**${headingText}** `;
+      }
       if (name === "twocolumn") {
         if (optArgs[0]) return renderAstNodes(optArgs[0].children, ctx);
         return "";
