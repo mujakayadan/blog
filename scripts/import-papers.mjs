@@ -14,7 +14,7 @@ const GENOFORMER_PAPER_DIR =
   process.env.GENOFORMER_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "genoformer", "paper");
 const WILDLIFE_PAPER_DIR =
   process.env.WILDLIFE_PAPER_DIR ??
-  path.resolve(repoRoot, "..", "..", "fairfield-wildlife-v2", "paper");
+  path.resolve(repoRoot, "..", "..", "fairfield-wildlife", "paper");
 const RF_PAPER_DIR =
   process.env.RF_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "rf-energy-harvesting", "paper");
 const PAPERS_DIR = process.env.PAPERS_DIR ?? path.resolve(repoRoot, "..", "..", "papers", "papers");
