@@ -28,6 +28,19 @@ const EGG_SEXING_PAPER2_DIR =
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
 
+function getGitUpdatedAt(dir) {
+  try {
+    const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", "."], {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function ensureDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
 }
@@ -932,10 +945,16 @@ function importMonorepoPapers(papersRoot) {
       paperMetadata: { fallbackTitle: meta.title ?? slug },
     });
 
+    const updatedAt =
+      typeof meta.updatedAt === "string" && meta.updatedAt
+        ? meta.updatedAt
+        : getGitUpdatedAt(paperDir);
+
     results.push({
       slug,
       kind: meta.kind ?? "paper",
       date: String(meta.date ?? "2026"),
+      ...(updatedAt ? { updatedAt } : {}),
       ...(meta.revision ? { revision: meta.revision } : {}),
       authors: authorsList,
       tags: Array.isArray(meta.tags) ? meta.tags : [],
@@ -1060,6 +1079,9 @@ function main() {
       slug: "crowns-and-ballots",
       kind: "paper",
       date: "2026",
+      ...(getGitUpdatedAt(MONARCHY_PAPER_DIR)
+        ? { updatedAt: getGitUpdatedAt(MONARCHY_PAPER_DIR) }
+        : {}),
       authors: ["Muja Kayadan"],
       tags: ["Political Science", "Comparative Politics", "Statistics", "Random Forest"],
       repoUrl: "https://github.com/mujakayadan/monarchy-vs-democracy",
@@ -1098,6 +1120,9 @@ function main() {
       slug: "genoformer",
       kind: "paper",
       date: "2026-12",
+      ...(getGitUpdatedAt(GENOFORMER_PAPER_DIR)
+        ? { updatedAt: getGitUpdatedAt(GENOFORMER_PAPER_DIR) }
+        : {}),
       revision: "v0.2.0-draft",
       authors: ["Muja Kayadan"],
       tags: ["Genomics", "Foundation Models", "Transformers", "Bioinformatics"],
@@ -1128,6 +1153,9 @@ function main() {
       slug: "fairfield-wildlife",
       kind: "paper",
       date: "2026-12",
+      ...(getGitUpdatedAt(WILDLIFE_PAPER_DIR)
+        ? { updatedAt: getGitUpdatedAt(WILDLIFE_PAPER_DIR) }
+        : {}),
       authors: ["Muja Kayadan", "Sahana Cidambi", "Rana Badawy"],
       tags: ["Computer Vision", "Wildlife Surveillance", "YOLOv8", "ONNX Runtime", "Edge AI"],
       repoUrl: "https://github.com/mujakayadan/fairfield-wildlife",
@@ -1156,6 +1184,9 @@ function main() {
       slug: "rf-energy-harvesting",
       kind: "paper",
       date: "2026-12",
+      ...(getGitUpdatedAt(RF_PAPER_DIR)
+        ? { updatedAt: getGitUpdatedAt(RF_PAPER_DIR) }
+        : {}),
       authors: ["Muja Kayadan"],
       tags: ["RF Energy Harvesting", "Rectenna", "CST Studio", "Schottky Rectifier", "LTC3108-1"],
       repoUrl: "https://github.com/mujakayadan/rf-energy-harvesting",
@@ -1185,6 +1216,9 @@ function main() {
       slug: "egg-sexing-shape-index",
       kind: "paper",
       date: "2023",
+      ...(getGitUpdatedAt(EGG_SEXING_PAPER1_DIR)
+        ? { updatedAt: getGitUpdatedAt(EGG_SEXING_PAPER1_DIR) }
+        : {}),
       authors: ["Muja Kayadan", "Yunus Uzun"],
       tags: [
         "Agricultural AI",
@@ -1223,6 +1257,9 @@ function main() {
       slug: "egg-sexing-cnn-sorter",
       kind: "paper",
       date: "2023",
+      ...(getGitUpdatedAt(EGG_SEXING_PAPER2_DIR)
+        ? { updatedAt: getGitUpdatedAt(EGG_SEXING_PAPER2_DIR) }
+        : {}),
       authors: ["Muja Kayadan"],
       tags: [
         "Computer Vision",

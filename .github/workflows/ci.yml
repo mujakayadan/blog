@@ -19,31 +19,37 @@ jobs:
         with:
           repository: mujakayadan/monarchy-vs-democracy
           path: monarchy-vs-democracy
+          fetch-depth: 0
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mujakayadan/genoformer
           path: genoformer
+          fetch-depth: 0
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mujakayadan/fairfield-wildlife
           path: fairfield-wildlife
+          fetch-depth: 0
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mujakayadan/rf-energy-harvesting
           path: rf-energy-harvesting
+          fetch-depth: 0
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mujakayadan/papers
           path: papers
+          fetch-depth: 0
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mujakayadan/egg-sexing
           path: egg-sexing
+          fetch-depth: 0
 
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils

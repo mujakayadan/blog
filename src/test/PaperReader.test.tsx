@@ -262,4 +262,18 @@ describe("PaperReader", () => {
     expect(prevLink).toHaveTextContent("← Previous");
     expect(nextLink).toHaveTextContent("Next →");
   });
+
+  it("displays Updated date when updatedAt differs from date", () => {
+    const paper = importedPapers.find((item) => item.updatedAt && item.updatedAt !== item.date);
+    expect(paper).toBeDefined();
+    if (!paper?.updatedAt) return;
+
+    render(
+      <MemoryRouter initialEntries={[`/papers/${paper.slug}`]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(`Updated ${paper.updatedAt}`)).toBeInTheDocument();
+  });
 });
