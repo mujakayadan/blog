@@ -48,6 +48,11 @@ jobs:
           repository: mujakayadan/egg-sexing
           path: egg-sexing
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/llm-token-economy
+          path: llm-token-economy
+
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
@@ -73,6 +78,7 @@ jobs:
           PAPERS_DIR: ${{ github.workspace }}/papers/papers
           EGG_SEXING_PAPER1_DIR: ${{ github.workspace }}/egg-sexing/papers/paper1
           EGG_SEXING_PAPER2_DIR: ${{ github.workspace }}/egg-sexing/papers/paper2
+          TOKU_PAPER_DIR: ${{ github.workspace }}/llm-token-economy/paper
         run: pnpm --dir blog run import:papers && pnpm --dir blog run format
 
       - name: Run check

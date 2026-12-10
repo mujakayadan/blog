@@ -24,6 +24,9 @@ const EGG_SEXING_PAPER1_DIR =
 const EGG_SEXING_PAPER2_DIR =
   process.env.EGG_SEXING_PAPER2_DIR ??
   path.resolve(repoRoot, "..", "..", "egg-sexing", "papers", "paper2");
+const TOKU_PAPER_DIR =
+  process.env.TOKU_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "..", "llm-token-economy", "paper");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -1055,6 +1058,20 @@ function main() {
     },
   });
 
+  const tokuEn = convertLatexDocument({
+    texPath: path.join(TOKU_PAPER_DIR, "main.tex"),
+    baseDir: TOKU_PAPER_DIR,
+    bibPath: path.join(TOKU_PAPER_DIR, "refs.bib"),
+    slug: "llm-token-economy",
+    figureSourceDir: path.join(TOKU_PAPER_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "llm-token-economy"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle:
+        "Token-Denominated Economies: Linking LLM Inference Tokens to a Unified Blockchain Currency for GPU Compute and Autonomous Robotics",
+    },
+  });
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -1250,6 +1267,34 @@ function main() {
           headings: eggSexingPaper2En.headings,
           readingTimeMinutes: eggSexingPaper2En.readingTimeMinutes,
           ...(eggSexingPaper2En.pdfUrl ? { pdfUrl: eggSexingPaper2En.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "llm-token-economy",
+      kind: "paper",
+      date: "2026-12",
+      authors: ["Muja Kayadan"],
+      tags: ["Blockchain", "LLM Tokens", "Decentralized AI", "GPU Compute", "Robotics", "Tokenomics"],
+      repoUrl: "https://github.com/mujakayadan/llm-token-economy",
+      bibtex: `@article{kayadan2026toku,
+  author = {Kayadan, Muja},
+  title = {${tokuEn.title}},
+  year = {2026},
+  url = {https://blog.mujakayadan.com/papers/llm-token-economy}
+}`,
+      citations: tokuEn.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: tokuEn.title,
+          abstract: tokuEn.abstract,
+          markdown: tokuEn.markdown,
+          headings: tokuEn.headings,
+          readingTimeMinutes: tokuEn.readingTimeMinutes,
+          ...(tokuEn.pdfUrl ? { pdfUrl: tokuEn.pdfUrl } : {}),
         },
       },
     },
