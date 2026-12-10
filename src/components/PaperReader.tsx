@@ -321,6 +321,17 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                     Source / Repo ↗
                   </a>
                 )}
+
+                {entry.doi && (
+                  <a
+                    href={`https://doi.org/${entry.doi}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-[#E5E3DC] bg-white text-[#141413] hover:border-[#141413] transition-colors"
+                  >
+                    DOI: {entry.doi} ↗
+                  </a>
+                )}
               </div>
             </header>
 

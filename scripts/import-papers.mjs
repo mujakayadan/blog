@@ -47,6 +47,17 @@ function getGitUpdatedAt(dir) {
   }
 }
 
+function extractDoiFromTex(texPath) {
+  if (!fs.existsSync(texPath)) return undefined;
+  const tex = fs.readFileSync(texPath, "utf8");
+  const match = tex.match(/DOI:\s*(?:\\texttt\{)?(10\.\d{4,9}\/[^\s}]+)/i);
+  return match?.[1];
+}
+
+function formatBibtexDoiLine(doi) {
+  return doi ? `\n  doi = {${doi}},` : "";
+}
+
 function ensureDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
 }
@@ -940,8 +951,12 @@ function importMonorepoPapers(papersRoot) {
       })
       .join(" and ");
 
+    const texPath = path.join(paperDir, meta.texFile ?? "main.tex");
+    const doi =
+      typeof meta.doi === "string" && meta.doi ? meta.doi : extractDoiFromTex(texPath);
+
     const converted = convertLatexDocument({
-      texPath: path.join(paperDir, meta.texFile ?? "main.tex"),
+      texPath,
       baseDir: paperDir,
       bibPath: path.join(paperDir, meta.bibFile ?? "refs.bib"),
       slug,
@@ -965,10 +980,11 @@ function importMonorepoPapers(papersRoot) {
       authors: authorsList,
       tags: Array.isArray(meta.tags) ? meta.tags : [],
       ...(meta.repoUrl ? { repoUrl: meta.repoUrl } : {}),
+      ...(doi ? { doi } : {}),
       bibtex: `@article{${bibtexKey},
   author = {${bibAuthors}},
   title = {${converted.title}},
-  year = {${year}},
+  year = {${year}},${formatBibtexDoiLine(doi)}
   url = {https://blog.mujakayadan.com/papers/${slug}}
 }`,
       citations: converted.citations,
@@ -1108,6 +1124,15 @@ function main() {
     },
   });
 
+  const monarchyDoi = extractDoiFromTex(path.join(MONARCHY_PAPER_DIR, "paper.tex"));
+  const genoformerDoi = extractDoiFromTex(path.join(GENOFORMER_PAPER_DIR, "main.tex"));
+  const wildlifeDoi = extractDoiFromTex(path.join(WILDLIFE_PAPER_DIR, "main.tex"));
+  const rfDoi = extractDoiFromTex(path.join(RF_PAPER_DIR, "main.tex"));
+  const eggSexingPaper1Doi = "10.1038/s41598-023-27772-4";
+  const eggSexingPaper2Doi = extractDoiFromTex(path.join(EGG_SEXING_PAPER2_DIR, "main.tex"));
+  const tokuDoi = extractDoiFromTex(path.join(TOKU_PAPER_DIR, "main.tex"));
+  const cinemaNarrativeDoi = extractDoiFromTex(path.join(CINEMA_NARRATIVE_PAPER_DIR, "main.tex"));
+
   const importedPapers = [
     {
       slug: "crowns-and-ballots",
@@ -1119,10 +1144,11 @@ function main() {
       authors: ["Muja Kayadan"],
       tags: ["Political Science", "Comparative Politics", "Statistics", "Random Forest"],
       repoUrl: "https://github.com/mujakayadan/monarchy-vs-democracy",
+      ...(monarchyDoi ? { doi: monarchyDoi } : {}),
       bibtex: `@article{kayadan2026crowns,
   author = {Kayadan, Muja},
   title = {${monarchyEn.title}},
-  year = {2026},
+  year = {2026},${formatBibtexDoiLine(monarchyDoi)}
   url = {https://blog.mujakayadan.com/papers/crowns-and-ballots}
 }`,
       citations: monarchyEn.citations,
@@ -1161,11 +1187,12 @@ function main() {
       authors: ["Muja Kayadan"],
       tags: ["Genomics", "Foundation Models", "Transformers", "Bioinformatics"],
       repoUrl: "https://github.com/mujakayadan/genoformer",
+      ...(genoformerDoi ? { doi: genoformerDoi } : {}),
       bibtex: `@article{kayadan2026genoformer,
   author = {Kayadan, Muja},
   title = {${genoformerEn.title}},
   year = {2026},
-  note = {Revision v0.2.0-draft},
+  note = {Revision v0.2.0-draft},${formatBibtexDoiLine(genoformerDoi)}
   url = {https://blog.mujakayadan.com/papers/genoformer}
 }`,
       citations: genoformerEn.citations,
@@ -1193,10 +1220,11 @@ function main() {
       authors: ["Muja Kayadan", "Sahana Cidambi", "Rana Badawy"],
       tags: ["Computer Vision", "Wildlife Surveillance", "YOLOv8", "ONNX Runtime", "Edge AI"],
       repoUrl: "https://github.com/mujakayadan/fairfield-wildlife",
+      ...(wildlifeDoi ? { doi: wildlifeDoi } : {}),
       bibtex: `@article{kayadan2026fairfield,
   author = {Kayadan, Muja and Cidambi, Sahana and Badawy, Rana},
   title = {${wildlifeEn.title}},
-  year = {2026},
+  year = {2026},${formatBibtexDoiLine(wildlifeDoi)}
   url = {https://blog.mujakayadan.com/papers/fairfield-wildlife}
 }`,
       citations: wildlifeEn.citations,
@@ -1224,10 +1252,11 @@ function main() {
       authors: ["Muja Kayadan"],
       tags: ["RF Energy Harvesting", "Rectenna", "CST Studio", "Schottky Rectifier", "LTC3108-1"],
       repoUrl: "https://github.com/mujakayadan/rf-energy-harvesting",
+      ...(rfDoi ? { doi: rfDoi } : {}),
       bibtex: `@article{kayadan2026rf,
   author = {Kayadan, Muja},
   title = {${rfEn.title}},
-  year = {2026},
+  year = {2026},${formatBibtexDoiLine(rfDoi)}
   url = {https://blog.mujakayadan.com/papers/rf-energy-harvesting}
 }`,
       citations: rfEn.citations,
@@ -1262,14 +1291,14 @@ function main() {
         "Precision Poultry",
       ],
       repoUrl: "https://github.com/mujakayadan/egg-sexing",
+      doi: eggSexingPaper1Doi,
       bibtex: `@article{kayadan2023eggsexing,
   author = {Kayadan, Muja and Uzun, Yunus},
   title = {${eggSexingPaper1En.title}},
   journal = {Scientific Reports},
   year = {2023},
   volume = {13},
-  pages = {504},
-  doi = {10.1038/s41598-023-27772-4},
+  pages = {504},${formatBibtexDoiLine(eggSexingPaper1Doi)}
   url = {https://blog.mujakayadan.com/papers/egg-sexing-shape-index}
 }`,
       citations: eggSexingPaper1En.citations,
@@ -1303,10 +1332,11 @@ function main() {
         "Precision Poultry",
       ],
       repoUrl: "https://github.com/mujakayadan/egg-sexing",
+      ...(eggSexingPaper2Doi ? { doi: eggSexingPaper2Doi } : {}),
       bibtex: `@article{kayadan2023eggsorter,
   author = {Kayadan, Muja},
   title = {${eggSexingPaper2En.title}},
-  year = {2023},
+  year = {2023},${formatBibtexDoiLine(eggSexingPaper2Doi)}
   url = {https://blog.mujakayadan.com/papers/egg-sexing-cnn-sorter}
 }`,
       citations: eggSexingPaper2En.citations,
@@ -1328,13 +1358,14 @@ function main() {
       slug: "llm-token-economy",
       kind: "paper",
       date: "2026-12",
+      ...(tokuDoi ? { doi: tokuDoi } : {}),
       authors: ["Muja Kayadan"],
       tags: ["Blockchain", "LLM Tokens", "Decentralized AI", "GPU Compute", "Robotics", "Tokenomics"],
       repoUrl: "https://github.com/mujakayadan/llm-token-economy",
       bibtex: `@article{kayadan2026toku,
   author = {Kayadan, Muja},
   title = {${tokuEn.title}},
-  year = {2026},
+  year = {2026},${formatBibtexDoiLine(tokuDoi)}
   url = {https://blog.mujakayadan.com/papers/llm-token-economy}
 }`,
       citations: tokuEn.citations,
@@ -1359,6 +1390,7 @@ function main() {
       ...(getGitUpdatedAt(CINEMA_NARRATIVE_PAPER_DIR)
         ? { updatedAt: getGitUpdatedAt(CINEMA_NARRATIVE_PAPER_DIR) }
         : {}),
+      ...(cinemaNarrativeDoi ? { doi: cinemaNarrativeDoi } : {}),
       revision: "v0.1.0-draft",
       authors: ["Muja Kayadan"],
       tags: [
@@ -1372,7 +1404,7 @@ function main() {
   author = {Kayadan, Muja},
   title = {${cinemaNarrativeEn.title}},
   year = {2026},
-  note = {Revision v0.1.0-draft},
+  note = {Revision v0.1.0-draft},${formatBibtexDoiLine(cinemaNarrativeDoi)}
   url = {https://blog.mujakayadan.com/papers/cinema-narrative-gnn}
 }`,
       citations: cinemaNarrativeEn.citations,

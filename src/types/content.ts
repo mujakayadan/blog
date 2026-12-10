@@ -35,6 +35,7 @@ export interface PublicationEntry {
   authors: string[];
   tags: string[];
   repoUrl?: string;
+  doi?: string;
   bibtex?: string;
   citations: CitationItem[];
   defaultLang: "en" | "tr";

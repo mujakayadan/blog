@@ -276,4 +276,19 @@ describe("PaperReader", () => {
 
     expect(screen.getByText(`Updated ${paper.updatedAt}`)).toBeInTheDocument();
   });
+
+  it("renders a clickable DOI link when doi is present", () => {
+    const paper = importedPapers.find((item) => Boolean(item.doi));
+    expect(paper).toBeDefined();
+    if (!paper?.doi) return;
+
+    render(
+      <MemoryRouter initialEntries={[`/papers/${paper.slug}`]}>
+        <AppContent />
+      </MemoryRouter>,
+    );
+
+    const doiLink = screen.getByRole("link", { name: new RegExp(`DOI:\\s*${paper.doi}`) });
+    expect(doiLink).toHaveAttribute("href", `https://doi.org/${paper.doi}`);
+  });
 });
