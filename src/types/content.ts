@@ -30,6 +30,7 @@ export interface PublicationEntry {
   slug: string;
   kind: "paper" | "engineering";
   date: string;
+  updatedAt?: string;
   revision?: string;
   authors: string[];
   tags: string[];

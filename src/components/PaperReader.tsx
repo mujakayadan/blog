@@ -228,6 +228,12 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                   </span>
                 )}
                 <span>{entry.date}</span>
+                {entry.updatedAt && entry.updatedAt !== entry.date && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Updated {entry.updatedAt}</span>
+                  </>
+                )}
                 <span aria-hidden="true">·</span>
                 <span>{variant.readingTimeMinutes} min read</span>
               </div>
