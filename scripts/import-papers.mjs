@@ -525,8 +525,16 @@ function renderEnvironmentNode(env, ctx) {
   return renderAstNodes(children, ctx);
 }
 
-export function convertInlineLatex(text, { preserveMath = true } = {}) {
-  return renderAstNodes(parseLatex(text), { preserveMath });
+export function convertInlineLatex(
+  text,
+  { preserveMath = true, resolveCite, labelNumbers, envNumbers } = {},
+) {
+  return renderAstNodes(parseLatex(text), {
+    preserveMath,
+    resolveCite,
+    labelNumbers,
+    envNumbers,
+  });
 }
 
 export function extractTabularBody(tblBody) {
@@ -792,7 +800,6 @@ export function convertLatexDocument({
     .trim();
 
   const abstractRaw = raw.match(/\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/)?.[1] ?? "";
-  const abstract = convertInlineLatex(abstractRaw).replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
 
   const docMatch = raw.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
   const rawBody = docMatch ? docMatch[1] : raw;
@@ -829,6 +836,16 @@ export function convertLatexDocument({
     });
     return `[${links.join(", ")}]`;
   };
+
+  const abstract = convertInlineLatex(abstractRaw, {
+    preserveMath: true,
+    resolveCite,
+    labelNumbers: labelState.labelNumbers,
+    envNumbers: labelState.envNumbers,
+  })
+    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
   const copyFigure = (rawRef) => {
     const imgRef = rawRef.trim();
