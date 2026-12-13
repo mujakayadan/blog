@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { trackActivity } from "../services/activityLogger";
 import type { PaperLanguageVariant, PublicationEntry, TocHeading } from "../types/content";
 import { getDetailPath, getEntryTitle, PublicationsIndex } from "./PublicationsIndex";
 
@@ -67,6 +68,16 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
   const hasBothLanguages = Boolean(entry.variants.en && entry.variants.tr);
 
   const headings = useMemo(() => variant?.headings ?? [], [variant]);
+
+  useEffect(() => {
+    if (entry.kind === "paper" && variant) {
+      trackActivity({
+        event: "paper_view",
+        target: entry.slug,
+        metadata: { lang: selectedLang, title: variant.title },
+      });
+    }
+  }, [entry.kind, entry.slug, selectedLang, variant]);
 
   useEffect(() => {
     if (headings.length > 0 && headings[0]) {
@@ -305,6 +316,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                     href={variant.pdfUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackActivity({ event: "pdf_download", target: entry.slug })}
                     className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1D4ED8] text-white hover:bg-[#1e40af] transition-colors"
                   >
                     Download PDF
@@ -316,6 +328,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                     href={entry.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackActivity({ event: "repo_click", target: entry.slug })}
                     className="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-[#E5E3DC] bg-white text-[#141413] hover:border-[#141413] transition-colors"
                   >
                     Source / Repo ↗
@@ -327,6 +340,9 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                     href={`https://doi.org/${entry.doi}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackActivity({ event: "doi_click", target: entry.doi ?? entry.slug })
+                    }
                     className="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-[#E5E3DC] bg-white text-[#141413] hover:border-[#141413] transition-colors"
                   >
                     DOI: {entry.doi} ↗

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { chat_background, notificationSound } from "../assets";
+import { trackActivity } from "../services/activityLogger";
 import {
   PortfolioChatApiError,
   type PortfolioChatHistoryMessage,
@@ -125,7 +126,13 @@ export const SharedChat = () => {
   };
 
   const toggleChat = () => {
-    setIsOpen((prev) => !prev);
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        trackActivity({ event: "chat_open" });
+      }
+      return next;
+    });
     setShowWelcome(false);
   };
 
