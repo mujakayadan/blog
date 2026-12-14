@@ -29,6 +29,7 @@ const COMMAND_ARITY = new Map([
   ["text", 1],
   ["textbf", 1],
   ["textit", 1],
+  ["texorpdfstring", 2],
   ["textsc", 1],
   ["texttt", 1],
   ["thanks", 1],
