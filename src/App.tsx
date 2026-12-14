@@ -1,6 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from "react-router-dom";
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -10,6 +18,7 @@ import { PublicationsIndex } from "./components/PublicationsIndex";
 import { SharedChat } from "./components/SharedChat";
 import { importedPapers } from "./generated/papers";
 import { chatbotPost } from "./posts/chatbot";
+import { trackActivity } from "./services/activityLogger";
 import type { PublicationEntry } from "./types/content";
 
 type CategoryFilter = "all" | "paper" | "engineering";
@@ -217,6 +226,12 @@ const DetailRoute = ({ kind }: { kind: "paper" | "engineering" }) => {
 };
 
 export function AppContent() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    trackActivity({ event: "page_view", path: pathname });
+  }, [pathname]);
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
       <header className="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E5E3DC]">
