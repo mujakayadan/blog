@@ -353,7 +353,7 @@ function renderAstNode(node, ctx) {
       if (name === "emph" || name === "textit") {
         return `*${renderAstNodes(args[0]?.children ?? [], ctx)}*`;
       }
-      if (name === "textsc" || name === "text") {
+      if (name === "textsc" || name === "text" || name === "texorpdfstring") {
         return renderAstNodes(args[0]?.children ?? [], ctx);
       }
       if (name === "texttt") return `\`${renderAstNodes(args[0]?.children ?? [], ctx)}\``;
