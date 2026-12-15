@@ -25,11 +25,13 @@ const EGG_SEXING_PAPER2_DIR =
   process.env.EGG_SEXING_PAPER2_DIR ??
   path.resolve(repoRoot, "..", "..", "egg-sexing", "papers", "paper2");
 const TOKU_PAPER_DIR =
-  process.env.TOKU_PAPER_DIR ??
-  path.resolve(repoRoot, "..", "..", "llm-token-economy", "paper");
+  process.env.TOKU_PAPER_DIR ?? path.resolve(repoRoot, "..", "..", "llm-token-economy", "paper");
 const CINEMA_NARRATIVE_PAPER_DIR =
   process.env.CINEMA_NARRATIVE_PAPER_DIR ??
   path.resolve(repoRoot, "..", "..", "cinema-narrative-gnn", "paper");
+const SKILL_LORA_BENCH_PAPER_DIR =
+  process.env.SKILL_LORA_BENCH_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "..", "skill-lora-bench", "paper");
 
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
@@ -969,8 +971,7 @@ function importMonorepoPapers(papersRoot) {
       .join(" and ");
 
     const texPath = path.join(paperDir, meta.texFile ?? "main.tex");
-    const doi =
-      typeof meta.doi === "string" && meta.doi ? meta.doi : extractDoiFromTex(texPath);
+    const doi = typeof meta.doi === "string" && meta.doi ? meta.doi : extractDoiFromTex(texPath);
 
     const converted = convertLatexDocument({
       texPath,
@@ -1141,6 +1142,20 @@ function main() {
     },
   });
 
+  const skillLoraBenchEn = convertLatexDocument({
+    texPath: path.join(SKILL_LORA_BENCH_PAPER_DIR, "main.tex"),
+    baseDir: SKILL_LORA_BENCH_PAPER_DIR,
+    bibPath: path.join(SKILL_LORA_BENCH_PAPER_DIR, "refs.bib"),
+    slug: "skill-lora-bench",
+    figureSourceDir: path.join(SKILL_LORA_BENCH_PAPER_DIR, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, "skill-lora-bench"),
+    pdfMap: { source: "main.pdf", dest: "main.pdf" },
+    paperMetadata: {
+      fallbackTitle:
+        "How Much Harness Does a Tool-Using Model Need? Benchmarking Skills-in-Weights and Policy-Gated Tool Routing",
+    },
+  });
+
   const monarchyDoi = extractDoiFromTex(path.join(MONARCHY_PAPER_DIR, "paper.tex"));
   const genoformerDoi = extractDoiFromTex(path.join(GENOFORMER_PAPER_DIR, "main.tex"));
   const wildlifeDoi = extractDoiFromTex(path.join(WILDLIFE_PAPER_DIR, "main.tex"));
@@ -1149,6 +1164,9 @@ function main() {
   const eggSexingPaper2Doi = extractDoiFromTex(path.join(EGG_SEXING_PAPER2_DIR, "main.tex"));
   const tokuDoi = extractDoiFromTex(path.join(TOKU_PAPER_DIR, "main.tex"));
   const cinemaNarrativeDoi = extractDoiFromTex(path.join(CINEMA_NARRATIVE_PAPER_DIR, "main.tex"));
+  const skillLoraBenchDoi =
+    extractDoiFromTex(path.join(SKILL_LORA_BENCH_PAPER_DIR, "main.tex")) ??
+    "10.5281/zenodo.25219988";
 
   const importedPapers = [
     {
@@ -1263,9 +1281,7 @@ function main() {
       slug: "rf-energy-harvesting",
       kind: "paper",
       date: "2026-12",
-      ...(getGitUpdatedAt(RF_PAPER_DIR)
-        ? { updatedAt: getGitUpdatedAt(RF_PAPER_DIR) }
-        : {}),
+      ...(getGitUpdatedAt(RF_PAPER_DIR) ? { updatedAt: getGitUpdatedAt(RF_PAPER_DIR) } : {}),
       authors: ["Muja Kayadan"],
       tags: ["RF Energy Harvesting", "Rectenna", "CST Studio", "Schottky Rectifier", "LTC3108-1"],
       repoUrl: "https://github.com/mujakayadan/rf-energy-harvesting",
@@ -1377,7 +1393,14 @@ function main() {
       date: "2026-12",
       ...(tokuDoi ? { doi: tokuDoi } : {}),
       authors: ["Muja Kayadan"],
-      tags: ["Blockchain", "LLM Tokens", "Decentralized AI", "GPU Compute", "Robotics", "Tokenomics"],
+      tags: [
+        "Blockchain",
+        "LLM Tokens",
+        "Decentralized AI",
+        "GPU Compute",
+        "Robotics",
+        "Tokenomics",
+      ],
       repoUrl: "https://github.com/mujakayadan/llm-token-economy",
       bibtex: `@article{kayadan2026toku,
   author = {Kayadan, Muja},
@@ -1436,6 +1459,38 @@ function main() {
           headings: cinemaNarrativeEn.headings,
           readingTimeMinutes: cinemaNarrativeEn.readingTimeMinutes,
           ...(cinemaNarrativeEn.pdfUrl ? { pdfUrl: cinemaNarrativeEn.pdfUrl } : {}),
+        },
+      },
+    },
+    {
+      slug: "skill-lora-bench",
+      kind: "paper",
+      date: "2026-12",
+      ...(getGitUpdatedAt(SKILL_LORA_BENCH_PAPER_DIR)
+        ? { updatedAt: getGitUpdatedAt(SKILL_LORA_BENCH_PAPER_DIR) }
+        : {}),
+      ...(skillLoraBenchDoi ? { doi: skillLoraBenchDoi } : {}),
+      authors: ["Muja Kayadan"],
+      tags: ["LLM Agents", "LoRA", "Tool Routing", "MCP", "Reinforcement Learning", "Benchmarks"],
+      repoUrl: "https://github.com/mujakayadan/skill-lora-bench",
+      bibtex: `@article{kayadan2026skilllorabench,
+  author = {Kayadan, Muja},
+  title = {${skillLoraBenchEn.title}},
+  year = {2026},${formatBibtexDoiLine(skillLoraBenchDoi)}
+  url = {https://blog.mujakayadan.com/papers/skill-lora-bench}
+}`,
+      citations: skillLoraBenchEn.citations,
+      defaultLang: "en",
+      variants: {
+        en: {
+          lang: "en",
+          label: "English",
+          title: skillLoraBenchEn.title,
+          abstract: skillLoraBenchEn.abstract,
+          markdown: skillLoraBenchEn.markdown,
+          headings: skillLoraBenchEn.headings,
+          readingTimeMinutes: skillLoraBenchEn.readingTimeMinutes,
+          ...(skillLoraBenchEn.pdfUrl ? { pdfUrl: skillLoraBenchEn.pdfUrl } : {}),
         },
       },
     },
