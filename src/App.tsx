@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import {
   BrowserRouter,
@@ -19,13 +19,26 @@ import { SharedChat } from "./components/SharedChat";
 import { importedPapers } from "./generated/papers";
 import { chatbotPost } from "./posts/chatbot";
 import { trackActivity } from "./services/activityLogger";
+import {
+  fetchPopularArticles,
+  fetchYarbaProfile,
+  type PopularArticleItem,
+  type YarbaProfile,
+} from "./services/yarbaService";
 import type { PublicationEntry } from "./types/content";
 
 type CategoryFilter = "all" | "paper" | "engineering";
+type SortMode = "popular" | "latest";
 
 const allPublications: PublicationEntry[] = [...importedPapers, chatbotPost];
 
-const PublicationCard = ({ entry }: { entry: PublicationEntry }) => {
+const PublicationCard = ({
+  entry,
+  stats,
+}: {
+  entry: PublicationEntry;
+  stats?: PopularArticleItem;
+}) => {
   const variant = entry.variants[entry.defaultLang] ?? entry.variants.en ?? entry.variants.tr;
 
   if (!variant) return null;
@@ -48,6 +61,12 @@ const PublicationCard = ({ entry }: { entry: PublicationEntry }) => {
           <span>{entry.date}</span>
           <span aria-hidden="true">·</span>
           <span>{variant.readingTimeMinutes} min read</span>
+          {stats && stats.views > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{stats.views} views</span>
+            </>
+          )}
         </div>
 
         {hasBilingual && (
@@ -111,11 +130,31 @@ const PublicationCard = ({ entry }: { entry: PublicationEntry }) => {
   );
 };
 
-const HomeView = () => {
+const HomeView = ({
+  popularMap,
+  authorName,
+}: {
+  popularMap: Map<string, PopularArticleItem>;
+  authorName: string;
+}) => {
   const [filter, setFilter] = useState<CategoryFilter>("all");
+  const [sortBy, setSortBy] = useState<SortMode>("popular");
   const [mobileIndexOpen, setMobileIndexOpen] = useState(false);
 
-  const filtered = allPublications.filter((entry) =>
+  const sortedPublications = useMemo(() => {
+    if (sortBy !== "popular" || popularMap.size === 0) {
+      return allPublications;
+    }
+    return [...allPublications].sort((a, b) => {
+      const aStats = popularMap.get(a.slug);
+      const bStats = popularMap.get(b.slug);
+      const scoreDiff = (bStats?.score ?? 0) - (aStats?.score ?? 0);
+      if (scoreDiff !== 0) return scoreDiff;
+      return (bStats?.views ?? 0) - (aStats?.views ?? 0);
+    });
+  }, [popularMap, sortBy]);
+
+  const filtered = sortedPublications.filter((entry) =>
     filter === "all" ? true : entry.kind === filter,
   );
 
@@ -143,39 +182,70 @@ const HomeView = () => {
               Papers, Systems &amp; Technical Notes
             </h1>
             <p className="mt-3 text-base text-[#5C5C58] max-w-2xl leading-relaxed">
-              Working papers, empirical benchmarks, and engineering write-ups by Muja Kayadan.
+              Working papers, empirical benchmarks, and engineering write-ups by {authorName}.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              <fieldset
-                aria-label="Filter publications"
-                className="inline-flex flex-wrap gap-2 border-0 p-0 m-0"
-              >
-                {(
-                  [
-                    { id: "all", label: "All" },
-                    { id: "paper", label: "Papers" },
-                    { id: "engineering", label: "Engineering" },
-                  ] as const
-                ).map((tab) => {
-                  const active = filter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setFilter(tab.id)}
-                      className={`px-3.5 py-1.5 text-sm font-medium rounded-lg border transition-colors cursor-pointer ${
-                        active
-                          ? "bg-[#141413] text-[#FAF9F6] border-[#141413]"
-                          : "bg-white text-[#5C5C58] border-[#E5E3DC] hover:text-[#141413]"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </fieldset>
+              <div className="flex flex-wrap items-center gap-3">
+                <fieldset
+                  aria-label="Filter publications"
+                  className="inline-flex flex-wrap gap-2 border-0 p-0 m-0"
+                >
+                  {(
+                    [
+                      { id: "all", label: "All" },
+                      { id: "paper", label: "Papers" },
+                      { id: "engineering", label: "Engineering" },
+                    ] as const
+                  ).map((tab) => {
+                    const active = filter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFilter(tab.id)}
+                        className={`px-3.5 py-1.5 text-sm font-medium rounded-lg border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#141413] text-[#FAF9F6] border-[#141413]"
+                            : "bg-white text-[#5C5C58] border-[#E5E3DC] hover:text-[#141413]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </fieldset>
+
+                <fieldset
+                  aria-label="Sort publications"
+                  className="inline-flex rounded-lg border border-[#E5E3DC] bg-white p-0.5 m-0"
+                >
+                  {(
+                    [
+                      { id: "popular", label: "Most Engaged" },
+                      { id: "latest", label: "Latest" },
+                    ] as const
+                  ).map((option) => {
+                    const active = sortBy === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSortBy(option.id)}
+                        className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#141413] text-[#FAF9F6]"
+                            : "text-[#5C5C58] hover:text-[#141413]"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </fieldset>
+              </div>
 
               <button
                 type="button"
@@ -205,7 +275,11 @@ const HomeView = () => {
 
           <section className="mt-8 space-y-6" aria-label="Publications">
             {filtered.map((entry) => (
-              <PublicationCard key={entry.slug} entry={entry} />
+              <PublicationCard
+                key={entry.slug}
+                entry={entry}
+                stats={popularMap.get(entry.slug)}
+              />
             ))}
           </section>
         </div>
@@ -227,20 +301,43 @@ const DetailRoute = ({ kind }: { kind: "paper" | "engineering" }) => {
 
 export function AppContent() {
   const { pathname } = useLocation();
+  const [popularItems, setPopularItems] = useState<PopularArticleItem[]>([]);
+  const [yarbaProfile, setYarbaProfile] = useState<YarbaProfile | null>(null);
 
   useEffect(() => {
     trackActivity({ event: "page_view", path: pathname });
   }, [pathname]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchPopularArticles({ days: 30, site: "blog", signal: controller.signal }).then(
+      setPopularItems,
+    );
+    void fetchYarbaProfile(controller.signal).then(setYarbaProfile);
+    return () => controller.abort();
+  }, []);
+
+  const popularMap = useMemo(
+    () => new Map(popularItems.map((item) => [item.slug, item])),
+    [popularItems],
+  );
+  const authorName = yarbaProfile?.fullName ?? "Muja Kayadan";
+  const portfolioUrl = yarbaProfile?.website ?? "https://mujakayadan.com";
+  const avatarSrc = yarbaProfile?.profilePictureUrl ?? logo;
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#141413]">
       <header className="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E5E3DC]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3 group">
-            <img src={logo} alt="Muja Kayadan" className="w-8 h-8 object-contain rounded-full" />
+            <img
+              src={avatarSrc}
+              alt={authorName}
+              className="w-8 h-8 object-contain rounded-full"
+            />
             <div className="flex items-baseline gap-2.5">
               <span className="font-serif text-lg font-semibold text-[#141413] group-hover:text-[#1D4ED8] transition-colors">
-                Muja Kayadan
+                {authorName}
               </span>
               <span className="hidden sm:inline text-xs text-[#5C5C58]">
                 Research &amp; Engineering
@@ -250,19 +347,19 @@ export function AppContent() {
 
           <nav aria-label="Primary navigation" className="flex items-center gap-5 text-sm">
             <a
-              href="https://mujakayadan.com"
+              href={portfolioUrl}
               className="text-[#5C5C58] hover:text-[#141413] transition-colors"
             >
               Portfolio
             </a>
             <a
-              href="https://mujakayadan.com/#projects"
+              href={`${portfolioUrl.replace(/\/$/, "")}/#projects`}
               className="hidden sm:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
             >
               Projects
             </a>
             <a
-              href="https://mujakayadan.com/#contact"
+              href={`${portfolioUrl.replace(/\/$/, "")}/#contact`}
               className="text-[#5C5C58] hover:text-[#141413] transition-colors"
             >
               Contact
@@ -273,7 +370,10 @@ export function AppContent() {
 
       <main>
         <Routes>
-          <Route path="/" element={<HomeView />} />
+          <Route
+            path="/"
+            element={<HomeView popularMap={popularMap} authorName={authorName} />}
+          />
           <Route path="/papers/:slug" element={<DetailRoute kind="paper" />} />
           <Route path="/posts/:slug" element={<DetailRoute kind="engineering" />} />
           <Route path="*" element={<Navigate to="/" replace />} />

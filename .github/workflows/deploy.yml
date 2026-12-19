@@ -108,6 +108,7 @@ jobs:
         env:
           VITE_YARBA_API_URL: ${{ secrets.VITE_YARBA_API_URL }}
           VITE_YARBA_PORTFOLIO_SUBDOMAIN: ${{ secrets.VITE_YARBA_PORTFOLIO_SUBDOMAIN }}
+          VITE_YARBA_PORTFOLIO_TOKEN: ${{ secrets.VITE_YARBA_PORTFOLIO_TOKEN }}
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
