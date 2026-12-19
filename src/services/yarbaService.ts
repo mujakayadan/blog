@@ -91,22 +91,17 @@ export async function fetchYarbaProfile(signal?: AbortSignal): Promise<YarbaProf
     if (!response.ok) return null;
     const data = (await response.json()) as {
       personal?: {
-        fullName?: string | null;
         full_name?: string | null;
         website?: string | null;
-        profilePictureUrl?: string | null;
         profile_picture_url?: string | null;
       };
     };
-    const fullName = (data.personal?.full_name ?? data.personal?.fullName)?.trim();
+    const fullName = data.personal?.full_name?.trim();
     if (!fullName) return null;
-    const profilePictureUrl = (
-      data.personal?.profile_picture_url ?? data.personal?.profilePictureUrl
-    )?.trim();
     return {
       fullName,
       website: data.personal?.website?.trim() || undefined,
-      profilePictureUrl: profilePictureUrl || undefined,
+      profilePictureUrl: data.personal?.profile_picture_url?.trim() || undefined,
     };
   } catch {
     return null;
