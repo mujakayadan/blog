@@ -46,9 +46,9 @@ describe("yarbaService", () => {
         ok: true,
         json: async () => ({
           personal: {
-            fullName: "Muja Kayadan",
+            full_name: "Muja Kayadan",
             website: "https://mujakayadan.com",
-            profilePictureUrl: null,
+            profile_picture_url: null,
           },
         }),
       }),
